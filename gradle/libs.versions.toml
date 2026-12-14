@@ -6,7 +6,7 @@ tvMaterial = "1.1.0"
 activityCompose = "1.13.0"
 lifecycle = "2.11.1"
 junit = "4.13.2"
-coil = "3.6.3"
+coil = "3.7.0"
 coroutinesTest = "1.11.0"
 datastore = "1.3.0"
 
