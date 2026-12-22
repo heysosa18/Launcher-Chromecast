@@ -13,7 +13,7 @@ keywords = ["10.", "192.168.", "172."]
 [[rules]]
 id = "ruta-usuario-windows"
 description = "Ruta con el usuario de Windows"
-regex = '''C:\\Users\\[A-Za-z]'''
+regex = '''(?i)(\b[a-z]:[\\/]+|/[a-z]/)users[\\/]+[a-z]'''
 keywords = ["users"]
 
 [[rules]]
@@ -21,6 +21,12 @@ id = "correo-personal"
 description = "Correo personal"
 regex = '''[A-Za-z0-9._%+-]+@gmail\.com'''
 keywords = ["@gmail.com"]
+
+[[rules]]
+id = "clave-de-firma"
+description = "Contraseña del keystore escrita como texto"
+regex = '''(?im)((store|key)Password\s*=\s*"[^"$]+"|^\s*(store|key)Password=[^\s"$]+)'''
+keywords = ["storepassword", "keypassword"]
 
 [allowlist]
 description = "Archivos que nombran los patrones como texto, y la IP de ejemplo de la documentación"

@@ -50,6 +50,22 @@ fun darken(color: Int, factor: Float): Int {
     return (0xFF shl 24) or ((r(color) * f).toInt() shl 16) or ((g(color) * f).toInt() shl 8) or (b(color) * f).toInt()
 }
 
+/** Luminancia relativa (WCAG, 0..1). */
+fun luminance(color: Int): Double {
+    fun lin(c: Int): Double = (c / 255.0).let { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+    return 0.2126 * lin(r(color)) + 0.7152 * lin(g(color)) + 0.0722 * lin(b(color))
+}
+
+/** Con esta luminancia, el blanco al 85 % de la barra superior llega a un contraste de 4,5:1. */
+const val MAX_BACKDROP_LUMINANCE = 0.125
+
+/** Oscurece [color] lo justo para que el texto blanco se lea encima. Los ya oscuros no cambian. */
+fun legibleBackdrop(color: Int): Int {
+    var out = color
+    while (luminance(out) > MAX_BACKDROP_LUMINANCE) out = darken(out, 0.96f)
+    return out
+}
+
 /** Casi negro del final del degradado (y de todo el fondo en "Negro fijo"). */
 const val NEAR_BLACK_ARGB: Int = 0xFF08090C.toInt()
 
@@ -65,8 +81,8 @@ data class BackdropRequest(val packageName: String, val style: BackdropStyle)
 /** Colores del degradado vertical (arriba, 55 %, abajo). */
 fun gradientStops(color: Int, mode: BackdropMode, intensity: BackdropIntensity): IntArray = when (mode) {
     BackdropMode.APP_COLOR -> intArrayOf(
-        darken(color, intensity.topFactor),
-        darken(color, intensity.midFactor),
+        legibleBackdrop(darken(color, intensity.topFactor)),
+        legibleBackdrop(darken(color, intensity.midFactor)),
         NEAR_BLACK_ARGB,
     )
     BackdropMode.BLACK -> intArrayOf(NEAR_BLACK_ARGB, NEAR_BLACK_ARGB, NEAR_BLACK_ARGB)

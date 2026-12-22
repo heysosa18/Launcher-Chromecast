@@ -40,6 +40,8 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
     val content: StateFlow<TvContentResult?> = _content.asStateFlow()
 
     private var refreshJob: Job? = null
+    private var permissionJob: Job? = null
+    private var visible = true
     private var observerRegistered = false
     private val gate = RefreshGate()
 
@@ -66,9 +68,25 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
                 // El observador permite reintentar cuando el provider vuelva a cambiar.
                 registerObserver()
             }
-            TvContentResult.PermissionMissing -> Log.w(TAG, "TvProvider: falta el permiso $READ_TV_LISTINGS")
+            TvContentResult.PermissionMissing -> {
+                Log.w(TAG, "TvProvider: falta el permiso $READ_TV_LISTINGS")
+                waitForPermission()
+            }
         }
         return result
+    }
+
+    /**
+     * Android no avisa cuando el permiso se da por ADB (`pm grant`): mientras falte y la app esté
+     * visible se comprueba cada [PERMISSION_POLL_MS] y, al llegar, se lee el contenido.
+     */
+    private fun waitForPermission() {
+        permissionJob?.cancel()
+        if (!visible) return
+        permissionJob = scope.launch {
+            do delay(PERMISSION_POLL_MS) while (!hasPermission())
+            load()
+        }
     }
 
     /** Recarga con retardo de 2 s; cambios seguidos se agrupan en una sola lectura. */
@@ -83,13 +101,20 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
 
     /** Visible o no. Oculta no se consulta TvProvider; al volver se leen los cambios pendientes. */
     fun setActive(active: Boolean) {
-        if (!gate.setActive(active)) return
+        visible = active
+        val dirty = gate.setActive(active)
+        if (!active) {
+            permissionJob?.cancel()
+            return
+        }
+        if (!shouldReloadOnReturn(dirty, _content.value)) return
         refreshJob?.cancel()
         refreshJob = scope.launch { load() }
     }
 
     fun close() {
         refreshJob?.cancel()
+        permissionJob?.cancel()
         if (observerRegistered) resolver.unregisterContentObserver(observer)
         observerRegistered = false
     }
@@ -195,6 +220,7 @@ class TvContentRepository(context: Context, private val scope: CoroutineScope) {
     companion object {
         private const val TAG = "TvHome"
         private const val REFRESH_DEBOUNCE_MS = 2_000L
+        private const val PERMISSION_POLL_MS = 3_000L
         private const val POSITION_COL = "last_playback_position_millis"
         private const val DURATION_COL = "duration_millis"
         val CHANNEL_URI: Uri = Uri.parse("content://android.media.tv/channel")

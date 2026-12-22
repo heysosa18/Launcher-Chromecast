@@ -2,16 +2,24 @@ package dev.heyner.tvhome.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/**
+ * Archivo dañado → se empieza de cero (valores de fábrica). Sin esto la lectura lanza
+ * CorruptionException y la app, con el servicio de Home, se cerraría en cada arranque.
+ */
+internal val resetOnCorruption = ReplaceFileCorruptionHandler<Preferences> { emptyPreferences() }
+
 /** DataStore propio ("settings"), separado de "apps" para no tocar el orden de la fila. */
-private val Context.settingsStore by preferencesDataStore(name = "settings")
+private val Context.settingsStore by preferencesDataStore(name = "settings", corruptionHandler = resetOnCorruption)
 
 /** Ajustes de HeynerTV guardados con DataStore Preferences. Lectura tolerante vía [HomeSettings.fromMap]. */
 class SettingsStore(private val store: DataStore<Preferences>) {
