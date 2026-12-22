@@ -59,6 +59,9 @@ private fun Panel(title: String, onDismiss: () -> Unit, content: @Composable () 
 /** Mantener OK sobre el engranaje: qué ajustes abrir. */
 @Composable
 fun GearMenu(
+    /** Home sin asignar: la primera opción lleva a activarlo. */
+    homeAssigned: Boolean,
+    onAssignHome: () -> Unit,
     onHeynerSettings: () -> Unit,
     onSystemSettings: () -> Unit,
     onApps: () -> Unit,
@@ -67,11 +70,19 @@ fun GearMenu(
     val first = remember { FocusRequester() }
     Panel(title = stringResource(R.string.settings_title), onDismiss = onDismiss) {
         Column {
+            if (!homeAssigned) {
+                ListItem(
+                    selected = false,
+                    onClick = onAssignHome,
+                    headlineContent = { Text(stringResource(R.string.assign_home)) },
+                    modifier = Modifier.focusRequester(first),
+                )
+            }
             ListItem(
                 selected = false,
                 onClick = onHeynerSettings,
                 headlineContent = { Text(stringResource(R.string.app_settings)) },
-                modifier = Modifier.focusRequester(first),
+                modifier = if (homeAssigned) Modifier.focusRequester(first) else Modifier,
             )
             ListItem(selected = false, onClick = onSystemSettings, headlineContent = { Text(stringResource(R.string.system_settings)) })
             ListItem(selected = false, onClick = onApps, headlineContent = { Text(stringResource(R.string.apps_order)) })

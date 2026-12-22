@@ -41,7 +41,7 @@ class SettingsStoreTest {
         scopes.lastOrNull()?.coroutineContext?.job?.cancelAndJoin()
         val scope = CoroutineScope(Dispatchers.IO + SupervisorJob()).also { scopes += it }
         val storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { file.toOkioPath() }
-        return PreferenceDataStoreFactory.create(storage = storage, scope = scope)
+        return PreferenceDataStoreFactory.create(storage = storage, corruptionHandler = resetOnCorruption, scope = scope)
     }
 
     @After fun close() = scopes.forEach { it.cancel() }
@@ -49,6 +49,17 @@ class SettingsStoreTest {
     @Test
     fun sinNadaGuardadoDaLosValoresPorDefecto() = runBlocking {
         assertEquals(HomeSettings(), SettingsStore(open()).settings.first())
+    }
+
+    @Test
+    fun archivoDanadoVuelveALosValoresPorDefectoYSePuedeGuardar() = runBlocking {
+        file.writeBytes(ByteArray(64) { 0xFF.toByte() })
+        val store = SettingsStore(open())
+        assertEquals(HomeSettings(), store.settings.first())
+
+        val changed = HomeSettings(dockSize = DockSize.LARGE)
+        store.update { changed }
+        assertEquals(changed, SettingsStore(open()).settings.first())
     }
 
     @Test

@@ -8,7 +8,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.appsStore by preferencesDataStore(name = "apps")
+private val Context.appsStore by preferencesDataStore(name = "apps", corruptionHandler = resetOnCorruption)
 
 /** Orden y apps ocultas de la fila, guardados con DataStore Preferences. */
 class Prefs(context: Context) {

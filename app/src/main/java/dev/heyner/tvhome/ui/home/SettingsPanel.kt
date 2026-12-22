@@ -6,14 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +37,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -42,12 +46,13 @@ import androidx.tv.material3.DenseListItem
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.R
 import dev.heyner.tvhome.data.HomeSettings
+import dev.heyner.tvhome.ui.theme.TvHomeColors
 import dev.heyner.tvhome.ui.theme.fontFamilyFor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val SideShape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
-private val SideColor = Color(0xF0202024)
+private val SideColor = Color(0xFC202024)
 
 /**
  * "Ajustes de HeynerTV": panel a la derecha sin oscurecer el resto, para ver el home cambiar
@@ -91,33 +96,46 @@ fun SettingsPanel(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(text = stringResource(R.string.app_settings), color = Color.White, fontSize = 20.sp)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(SettingRow.entries, key = { it.name }) { row ->
-                    val enabled = isEnabled(settings, row)
-                    DenseListItem(
-                        selected = false,
-                        enabled = enabled,
-                        onClick = { onChange(cycle(settings, row, +1)) },
-                        headlineContent = { Text(row.label) },
-                        trailingContent = {
-                            // La fila de fuente se muestra con su propia fuente: vista previa.
-                            val family = if (row == SettingRow.FONT) fontFamilyFor(settings.font) else null
-                            val value = stringResource(R.string.settings_value, valueLabel(settings, row))
-                            Text(value, fontSize = 14.sp, fontFamily = family)
-                        },
-                        modifier = Modifier
-                            .then(if (row.ordinal == 0) Modifier.focusRequester(first) else Modifier)
-                            .onPreviewKeyEvent { e ->
-                                val delta = when (e.key) {
-                                    Key.DirectionLeft -> -1
-                                    Key.DirectionRight -> +1
-                                    else -> return@onPreviewKeyEvent false
-                                }
-                                // Fila atenuada: se puede enfocar pero no cambia.
-                                if (enabled && e.type == KeyEventType.KeyDown) onChange(cycle(settings, row, delta))
-                                true
+            val listState = rememberLazyListState()
+            val more by remember { derivedStateOf { listState.canScrollForward } }
+            LazyColumn(
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                SettingRow.entries.groupBy { it.section }.forEach { (section, rows) ->
+                    item(key = "section-" + section.name) { SectionTitle(section) }
+                    items(rows, key = { it.name }) { row ->
+                        val enabled = isEnabled(settings, row)
+                        DenseListItem(
+                            selected = false,
+                            enabled = enabled,
+                            onClick = { onChange(cycle(settings, row, +1)) },
+                            headlineContent = { Text(row.label) },
+                            trailingContent = {
+                                // La fila de fuente se muestra con su propia fuente: vista previa.
+                                val family = if (row == SettingRow.FONT) fontFamilyFor(settings.font) else null
+                                val value = stringResource(R.string.settings_value, valueLabel(settings, row))
+                                Text(value, fontSize = 14.sp, fontFamily = family)
                             },
-                    )
+                            modifier = Modifier
+                                .then(if (row.ordinal == 0) Modifier.focusRequester(first) else Modifier)
+                                // Al volver a la primera fila se ve también el título de su sección.
+                                .onFocusChanged {
+                                    if (it.isFocused && row.ordinal == 0) scope.launch { listState.animateScrollToItem(0) }
+                                }
+                                .onPreviewKeyEvent { e ->
+                                    val delta = when (e.key) {
+                                        Key.DirectionLeft -> -1
+                                        Key.DirectionRight -> +1
+                                        else -> return@onPreviewKeyEvent false
+                                    }
+                                    // Fila atenuada: se puede enfocar pero no cambia.
+                                    if (enabled && e.type == KeyEventType.KeyDown) onChange(cycle(settings, row, delta))
+                                    true
+                                },
+                        )
+                    }
                 }
                 item(key = "apps") {
                     DenseListItem(
@@ -126,6 +144,7 @@ fun SettingsPanel(
                         headlineContent = { Text(stringResource(R.string.settings_apps_order)) },
                     )
                 }
+                item(key = "section-" + SettingSection.BACKUP.name) { SectionTitle(SettingSection.BACKUP) }
                 item(key = "export") {
                     DenseListItem(
                         selected = false,
@@ -166,6 +185,13 @@ fun SettingsPanel(
                     )
                 }
             }
+            // Alto reservado aunque esté vacío, para que la lista no salte.
+            Text(
+                text = if (more) stringResource(R.string.settings_more) else "",
+                color = TvHomeColors.OnSurfaceMuted,
+                fontSize = 13.sp,
+                modifier = Modifier.align(Alignment.CenterHorizontally).height(18.dp),
+            )
         }
         }
         LaunchedEffect(Unit) {
@@ -173,4 +199,15 @@ fun SettingsPanel(
             runCatching { first.requestFocus() }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(section: SettingSection) {
+    Text(
+        text = section.label,
+        color = TvHomeColors.Accent,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 2.dp),
+    )
 }

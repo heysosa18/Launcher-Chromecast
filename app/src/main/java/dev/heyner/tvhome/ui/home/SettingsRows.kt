@@ -11,19 +11,26 @@ import dev.heyner.tvhome.data.PosterHeight
 
 // Filas de la pantalla de Ajustes (A4). Lógica pura, probada en JVM.
 
-enum class SettingRow(val label: String) {
-    DOCK_SIZE("Tamaño del dock"),
-    SHOW_APP_NAME("Nombre de la app"),
-    POSTER_HEIGHT("Altura de pósters"),
-    FOCUS_SCALE("Zoom al enfocar"),
-    FONT("Tipo de letra"),
-    CLOCK("Reloj"),
-    SHOW_DATE("Fecha"),
-    BACKDROP("Fondo"),
-    BACKDROP_INTENSITY("Intensidad del fondo"),
-    SHOW_CONTINUE("Seguir viendo"),
-    SHOW_RECOMMENDATIONS("Recomendaciones"),
-    HOME_LONG_PRESS("Mantener HOME"),
+/** Secciones del panel, en orden. */
+enum class SettingSection(val label: String) {
+    LOOK("Apariencia"), BACKDROP("Fondo"), TOP_BAR("Barra superior"), CONTENT("Contenido"),
+    CONTROL("Control y apps"), BACKUP("Copia y restablecer"),
+}
+
+/** Las filas de una misma sección van seguidas. */
+enum class SettingRow(val label: String, val section: SettingSection) {
+    DOCK_SIZE("Tamaño del dock", SettingSection.LOOK),
+    POSTER_HEIGHT("Altura de pósters", SettingSection.LOOK),
+    FOCUS_SCALE("Zoom al enfocar", SettingSection.LOOK),
+    FONT("Tipo de letra", SettingSection.LOOK),
+    BACKDROP("Fondo", SettingSection.BACKDROP),
+    BACKDROP_INTENSITY("Intensidad del fondo", SettingSection.BACKDROP),
+    SHOW_APP_NAME("Nombre de la app", SettingSection.TOP_BAR),
+    CLOCK("Reloj", SettingSection.TOP_BAR),
+    SHOW_DATE("Fecha", SettingSection.TOP_BAR),
+    SHOW_CONTINUE("Seguir viendo", SettingSection.CONTENT),
+    SHOW_RECOMMENDATIONS("Recomendaciones", SettingSection.CONTENT),
+    HOME_LONG_PRESS("Mantener HOME", SettingSection.CONTROL),
 }
 
 /** Valor siguiente ([delta] = +1) o anterior (-1) de [row], dando la vuelta en los extremos. */

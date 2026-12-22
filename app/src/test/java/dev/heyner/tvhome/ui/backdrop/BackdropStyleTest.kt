@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A3: el fondo según los ajustes. */
@@ -31,6 +32,18 @@ class BackdropStyleTest {
         val soft = gradientStops(color, BackdropMode.APP_COLOR, BackdropIntensity.SOFT)
         assertEquals(darken(color, 0.50f), soft[0])
         assertEquals(darken(color, 0.25f), soft[1])
+    }
+
+    @Test
+    fun elTextoDeLaBarraSeLeeSobreCualquierColor() {
+        val colors = listOf(0xFFFFC800, 0xFFC8C8C8, 0xFF52B54B, 0xFF00A8E1, 0xFFE50914, 0xFF9146FF, 0xFFE0E0E0)
+        for (c in colors) for (i in BackdropIntensity.entries) {
+            val bg = gradientStops(c.toInt(), BackdropMode.APP_COLOR, i)[0]
+            fun mix(shift: Int): Int = (255 * 0.85 + ((bg shr shift) and 0xFF) * 0.15).toInt()
+            val text = (0xFF shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
+            val contrast = (luminance(text) + 0.05) / (luminance(bg) + 0.05)
+            assertTrue("${c.toString(16)} $i: $contrast", contrast >= 4.5)
+        }
     }
 
     @Test
