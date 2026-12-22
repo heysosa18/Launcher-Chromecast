@@ -28,6 +28,8 @@
     <!-- Menús y diálogos -->
     <string name="settings_title">Ajustes</string>
     <string name="app_settings">Ajustes de HeynerTV</string>
+    <string name="assign_home">Asignar el botón Home…</string>
+    <string name="assign_home_help">Activa «HeynerTV: botón Home» en Accesibilidad</string>
     <string name="system_settings">Ajustes del sistema</string>
     <string name="apps_order">Orden y apps visibles</string>
     <string name="apps_title">Apps</string>
@@ -42,6 +44,7 @@
     <string name="backup_restored">Copia restaurada</string>
     <string name="backup_missing">No hay copia</string>
     <string name="backup_invalid">Copia no válida</string>
+    <string name="settings_more">Más opciones abajo</string>
     <string name="settings_reset">Restablecer valores de fábrica</string>
     <string name="settings_reset_confirm">OK otra vez para restablecer</string>
 </resources>

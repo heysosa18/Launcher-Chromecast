@@ -42,6 +42,7 @@ import androidx.tv.material3.Text
 import dev.heyner.tvhome.R
 import dev.heyner.tvhome.data.HomeSettings
 import dev.heyner.tvhome.data.model.AppEntry
+import dev.heyner.tvhome.openAccessibilitySettings
 import dev.heyner.tvhome.openSystemSettings
 import dev.heyner.tvhome.data.model.ContentItem
 import dev.heyner.tvhome.ui.backdrop.BackdropState
@@ -239,6 +240,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
 
     if (showGearMenu) {
         GearMenu(
+            homeAssigned = homeAssigned,
+            onAssignHome = { showGearMenu = false; openAccessibilitySettings(context) },
             onHeynerSettings = { showGearMenu = false; showSettings = true },
             onSystemSettings = { showGearMenu = false; openSystemSettings(context) },
             onApps = { showGearMenu = false; showAppsDialog = true },

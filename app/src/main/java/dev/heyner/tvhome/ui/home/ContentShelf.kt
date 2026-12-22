@@ -368,9 +368,9 @@ private fun ProgressBar(progress: Float, modifier: Modifier) {
 @Composable
 private fun ShelfMessage(text: String, detail: String? = null) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Overscan.Horizontal, vertical = 12.dp)) {
-        Text(text = text, color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+        Text(text = text, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
         if (detail != null) {
-            Text(text = detail, color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(text = detail, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
