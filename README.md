@@ -99,7 +99,7 @@ Activa una vez el hook que rechaza commits con datos personales o secretos (IP d
 git config core.hooksPath scripts/hooks
 ```
 
-En GitHub, cada push y pull request a `main` pasa por CI (`.github/workflows/ci.yml`): `./gradlew test assembleRelease` (firmada con la clave debug) y [gitleaks](https://github.com/gitleaks/gitleaks) sobre todo el historial con las reglas de `.gitleaks.toml`. Dependabot propone cada semana actualizaciones de Gradle y de las acciones.
+En GitHub, cada push y pull request a `main` pasa por CI (`.github/workflows/ci.yml`): `./gradlew test lintRelease assembleRelease` (firmada con la clave debug) y [gitleaks](https://github.com/gitleaks/gitleaks) sobre todo el historial con las reglas de `.gitleaks.toml`. Dependabot propone cada semana actualizaciones de Gradle y de las acciones.
 
 ## Estructura
 
