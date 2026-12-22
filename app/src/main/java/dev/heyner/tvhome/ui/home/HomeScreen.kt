@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,8 +131,8 @@ fun HomeScreen(viewModel: HomeViewModel) {
     // Estado de la fila elevado aquí para que no se pierda la posición al salir del dock.
     val rowState = rememberLazyListState()
 
-    // Home estando en TvHome: la fila vuelve al inicio y el foco a la primera app. La tira sigue
-    // sola: cambia a la de la primera app, o (si ya era esa) vuelve al inicio al perder el foco.
+    // Home estando en TvHome: se cierran menús y paneles, la fila vuelve al inicio y el foco a la
+    // primera app. La tira sigue sola: cambia a la de la primera app, o (si ya era esa) vuelve al inicio al perder el foco.
     LaunchedEffect(viewModel) {
         viewModel.openSettingsPending.collect { pending ->
             if (!pending) return@collect
@@ -146,6 +147,12 @@ fun HomeScreen(viewModel: HomeViewModel) {
 
     LaunchedEffect(viewModel) {
         viewModel.homeInTvHome.collect {
+            // Home cierra lo que haya abierto encima.
+            showGearMenu = false
+            showSettings = false
+            showAppsDialog = false
+            menuPkg = null
+            movingPkg = null
             val first = apps.firstOrNull() ?: return@collect
             Log.i(HomeViewModel.TAG, "HOME en TvHome: foco a ${first.packageName}")
             rowState.scrollToItem(0)
@@ -476,6 +483,7 @@ private fun launchApp(context: Context, app: AppEntry) {
     val intent = app.launchIntent
     if (intent == null) {
         Log.w(HomeViewModel.TAG, "Sin intent de lanzamiento: ${app.packageName}")
+        showOpenFailed(context, app)
         return
     }
     try {
@@ -483,5 +491,9 @@ private fun launchApp(context: Context, app: AppEntry) {
     } catch (e: Exception) {
         // ActivityNotFound (p. ej. desinstalada justo antes), SecurityException, etc.
         Log.e(HomeViewModel.TAG, "No se pudo abrir ${app.packageName}", e)
+        showOpenFailed(context, app)
     }
 }
+
+private fun showOpenFailed(context: Context, app: AppEntry) =
+    Toast.makeText(context, context.getString(R.string.app_open_failed, app.label), Toast.LENGTH_LONG).show()

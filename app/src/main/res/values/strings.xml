@@ -13,6 +13,7 @@
 
     <!-- Home -->
     <string name="loading_apps">Cargando apps…</string>
+    <string name="app_open_failed">No se pudo abrir %1$s</string>
     <string name="move_hint">"‹ ›  para mover    ·    OK  para dejarla aquí"</string>
 
     <!-- Tira de contenido -->

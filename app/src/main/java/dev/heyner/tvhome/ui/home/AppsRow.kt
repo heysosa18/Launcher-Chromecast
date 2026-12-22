@@ -3,6 +3,8 @@ package dev.heyner.tvhome.ui.home
 import dev.heyner.tvhome.data.DockSize
 import dev.heyner.tvhome.data.FocusScale
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.core.animateFloatAsState
@@ -156,6 +158,8 @@ private fun AppCard(
 ) {
     val banner = remember(art) { art?.banner?.asImageBitmap() }
     val icon = remember(art) { art?.icon?.asImageBitmap() }
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     Card(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -166,34 +170,37 @@ private fun AppCard(
             focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = CardShape),
         ),
         colors = CardDefaults.colors(containerColor = CardBg),
+        interactionSource = interactions,
     ) {
-        if (art == null) {
-            // Cargando: solo el fondo de la tarjeta, sin el nombre, para que no parpadee.
-        } else if (banner != null) {
-            Image(
-                bitmap = banner,
-                contentDescription = app.label,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            // Respaldo: ícono + nombre.
-            Column(
-                modifier = Modifier.fillMaxSize().padding(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                if (icon != null) {
-                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(40.dp))
-                }
-                Text(
-                    text = app.label,
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
+        Box(Modifier.fillMaxSize().focusContrast(focused, CardShape)) {
+            if (art == null) {
+                // Cargando: solo el fondo de la tarjeta, sin el nombre, para que no parpadee.
+            } else if (banner != null) {
+                Image(
+                    bitmap = banner,
+                    contentDescription = app.label,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
+            } else {
+                // Respaldo: ícono + nombre.
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    if (icon != null) {
+                        Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(40.dp))
+                    }
+                    Text(
+                        text = app.label,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

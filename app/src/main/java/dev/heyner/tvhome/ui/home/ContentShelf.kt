@@ -7,6 +7,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -289,6 +291,8 @@ private fun PosterCard(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
     val wPx = with(density) { widthDp.dp.roundToPx() }
     val hPx = with(density) { heightDp.dp.roundToPx() }
     // Pedir a Coil el tamaño exacto de la tarjeta, no la imagen original.
@@ -306,9 +310,10 @@ private fun PosterCard(
         ),
         // Gris de marcador: se ve mientras carga y si la imagen falla.
         colors = CardDefaults.colors(containerColor = PlaceholderGray, focusedContainerColor = PlaceholderGray),
+        interactionSource = interactions,
     ) {
         // La tarjeta apila su contenido en columna: el Box superpone imagen, título y barra.
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().focusContrast(focused, PosterShape)) {
             // Marcador de error (sin red, URL rota o sin póster): el título sobre el gris.
             var failed by remember(item.posterUri) { mutableStateOf(item.posterUri == null) }
             // Coil compara los ImageRequest por contenido: uno nuevo e igual no repite la carga.
