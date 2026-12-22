@@ -1,7 +1,7 @@
 # HeynerTV
 
 Launcher propio para **Chromecast con Google TV** (Android 14, 2 GB de RAM).
-Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.2.0**.
+Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.2.1**.
 
 Qué hace:
 - Dock inferior translúcido con tus apps (mantener OK sobre una app → Mover / Ocultar / Info de la app).
@@ -10,6 +10,14 @@ Qué hace:
 - Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles"; si Home no está asignado a HeynerTV, también "Asignar el botón Home" (abre Accesibilidad).
 - Ajustes de HeynerTV: tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, tipo de letra (Lexend de fábrica; también Outfit, Nunito, Figtree, Atkinson Hyperlegible Next o la del sistema), reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj (apagada de fábrica), fondo (color de la app o negro) y su intensidad, mostrar "Seguir viendo" y recomendaciones, y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica. "Exportar copia" e "Importar copia" guardan y restauran orden, ocultas y ajustes (ver [Copia de seguridad](#copia-de-seguridad)).
 - El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home hace lo que elijas en Ajustes (por defecto, abre los Ajustes del sistema).
+
+### Novedades de 1.2.1
+
+- Ajustes de HeynerTV agrupados en secciones, con aviso cuando hay más opciones abajo.
+- Textos de la barra superior más legibles y borde de enfoque visible también sobre iconos blancos.
+- Si Home no está asignado, el aviso dice cómo arreglarlo y el menú del engranaje abre Accesibilidad.
+- El botón Home cierra los menús y paneles abiertos, y un archivo de ajustes dañado ya no impide abrir la app.
+- Gradle, Kotlin, Compose y Coil actualizados.
 
 ### Novedades de 1.2.0
 
