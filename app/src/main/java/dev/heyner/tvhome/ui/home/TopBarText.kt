@@ -11,7 +11,7 @@ enum class TopBarTextStyle { HINT, WARNING, APP_NAME }
  */
 fun topBarLeftText(hint: String?, homeAssigned: Boolean, appLabel: String?, showAppName: Boolean): String? = when {
     hint != null -> hint
-    !homeAssigned -> "Home no está asignado a HeynerTV"
+    !homeAssigned -> "Home no está asignado a HeynerTV · Mantén OK en el engranaje"
     showAppName -> appLabel
     else -> null
 }

@@ -15,7 +15,7 @@ class TopBarTextTest {
     @Test
     fun elAvisoDeHomeGanaAlNombre() {
         assertEquals(
-            "Home no está asignado a HeynerTV",
+            "Home no está asignado a HeynerTV · Mantén OK en el engranaje",
             topBarLeftText(null, homeAssigned = false, appLabel = "Netflix", showAppName = true),
         )
     }

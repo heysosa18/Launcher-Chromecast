@@ -34,6 +34,13 @@ fun readTvContent(hasPermission: Boolean, read: () -> TvRows): TvContentResult {
 }
 
 /**
+ * ¿Releer al volver a estar visible? Si hubo cambios ([dirty]) o la última lectura no salió bien
+ * (p. ej. el permiso se dio por ADB mientras tanto). null = la primera carga sigue en curso.
+ */
+fun shouldReloadOnReturn(dirty: Boolean, last: TvContentResult?): Boolean =
+    dirty || last is TvContentResult.PermissionMissing || last is TvContentResult.Error
+
+/**
  * Qué publicar tras una recarga: si falla una recarga y ya había contenido, se conserva el
  * anterior (un fallo pasajero no vacía la tira). El resto se publica tal cual.
  */

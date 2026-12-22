@@ -12,6 +12,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SafeTvReadTest {
+    @Test
+    fun alVolverReleeSiHuboCambiosOFalloLaUltimaLectura() {
+        val ok = TvContentResult.Ok(emptyMap())
+        assertEquals(false, shouldReloadOnReturn(dirty = false, last = ok))
+        assertEquals(false, shouldReloadOnReturn(dirty = false, last = null))
+        assertEquals(true, shouldReloadOnReturn(dirty = true, last = ok))
+        assertEquals(true, shouldReloadOnReturn(dirty = false, last = TvContentResult.PermissionMissing))
+        assertEquals(true, shouldReloadOnReturn(dirty = false, last = TvContentResult.Error("x")))
+    }
+
     private val pkg = "com.example.app"
     private val wn = WatchNextRow(1, pkg, "Serie", 10, "https://img/1", null, "https://x/1")
 

@@ -36,6 +36,9 @@ import dev.heyner.tvhome.openSystemSettings
 import java.util.Calendar
 import kotlinx.coroutines.delay
 
+/** Mínimo que llega a 4,5:1 sobre el fondo (ver [dev.heyner.tvhome.ui.backdrop.legibleBackdrop]). */
+private val BarText = Color.White.copy(alpha = 0.85f)
+
 /**
  * Barra superior: texto a la izquierda ([leftText], ver [topBarLeftText]), aviso si no hay
  * conexión ([online]), fecha ([showDate]), reloj y engranaje.
@@ -64,11 +67,10 @@ fun TopBar(
         if (leftText != null) {
             Text(
                 text = leftText,
-                // El aviso de Home sin asignar es discreto; la ayuda y el nombre se leen mejor.
-                color = Color.White.copy(alpha = if (leftStyle == TopBarTextStyle.WARNING) 0.55f else 0.85f),
+                color = BarText,
                 fontSize = when (leftStyle) {
                     TopBarTextStyle.HINT -> 15.sp
-                    TopBarTextStyle.WARNING -> 13.sp
+                    TopBarTextStyle.WARNING -> 14.sp
                     TopBarTextStyle.APP_NAME -> 16.sp
                 },
                 maxLines = 1,
@@ -97,7 +99,7 @@ fun TopBar(
 /** Aviso discreto de que no hay conexión, delante del reloj. */
 @Composable
 private fun OfflineNotice() {
-    val color = Color.White.copy(alpha = 0.55f)
+    val color = BarText
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -108,7 +110,7 @@ private fun OfflineNotice() {
             tint = color,
             modifier = Modifier.size(16.dp),
         )
-        Text(text = stringResource(R.string.offline), color = color, fontSize = 13.sp, maxLines = 1)
+        Text(text = stringResource(R.string.offline), color = color, fontSize = 14.sp, maxLines = 1)
     }
 }
 
@@ -134,7 +136,7 @@ private fun Clock(mode: ClockMode, showDate: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showDate) {
-            Text(text = now.date, color = Color.White.copy(alpha = 0.70f), fontSize = 16.sp, maxLines = 1)
+            Text(text = now.date, color = BarText, fontSize = 16.sp, maxLines = 1)
         }
         now.time?.let {
             Text(text = it, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)

@@ -14,14 +14,21 @@ class SettingsRowsTest {
     private val d = HomeSettings()
 
     @Test
-    fun ordenDeLasFilasComoEnElPlan() {
+    fun ordenDeLasFilasPorSeccion() {
         assertEquals(
             listOf(
-                "Tamaño del dock", "Nombre de la app", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Reloj", "Fecha", "Fondo",
-                "Intensidad del fondo", "Seguir viendo", "Recomendaciones", "Mantener HOME",
+                "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Fondo", "Intensidad del fondo",
+                "Nombre de la app", "Reloj", "Fecha", "Seguir viendo", "Recomendaciones", "Mantener HOME",
             ),
             SettingRow.entries.map { it.label },
         )
+    }
+
+    @Test
+    fun lasFilasDeCadaSeccionVanSeguidas() {
+        val runs = SettingRow.entries.map { it.section }.fold(emptyList<SettingSection>()) { a, s -> if (a.lastOrNull() == s) a else a + s }
+        assertEquals(runs.distinct(), runs)
+        assertEquals(runs.sorted(), runs)
     }
 
     @Test
