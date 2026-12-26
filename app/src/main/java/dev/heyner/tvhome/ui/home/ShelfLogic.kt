@@ -37,32 +37,24 @@ fun posterWidthDp(aspect: Float?, heightDp: Int = POSTER_HEIGHT_DP): Int {
 }
 
 /**
- * Quita de cada app la sección "Continuar viendo" y/o las de recomendaciones (el resto).
- * Con todo activado devuelve el mismo objeto. Permiso, error o null no se tocan.
+ * Lo que muestra la tira de cada app: sus recomendaciones, o nada si están apagadas. "Continuar
+ * viendo" va en la fila de abajo ([resumeItems]). Permiso, error o null no se tocan.
  */
-fun filterSections(
-    result: TvContentResult?,
-    showContinueWatching: Boolean,
-    showRecommendations: Boolean,
-): TvContentResult? {
-    if (result !is TvContentResult.Ok || (showContinueWatching && showRecommendations)) return result
+fun filterSections(result: TvContentResult?, showRecommendations: Boolean): TvContentResult? {
+    if (result !is TvContentResult.Ok) return result
     return TvContentResult.Ok(
         result.byPackage.mapValues { (_, app) ->
-            app.copy(
-                sections = app.sections.filter {
-                    if (it.title == CONTINUE_WATCHING_TITLE) showContinueWatching else showRecommendations
-                },
-            )
+            app.copy(sections = app.sections.filter { showRecommendations && it.title != CONTINUE_WATCHING_TITLE })
         },
     )
 }
 
-const val TITLE_MAX_LINES = 2
+const val TITLE_MAX_LINES = 1
 
 /**
  * Título para mostrar: saltos de línea, tabuladores y espacios repetidos → un espacio
  * (algunos títulos de Twitch traen varias líneas). Los emojis se conservan; el corte a
- * [TITLE_MAX_LINES] líneas lo hace el Text con elipsis.
+ * [TITLE_MAX_LINES] línea lo hace el Text con elipsis.
  */
 fun displayTitle(title: String): String = title.replace(WhitespaceRegex, " ").trim()
 
@@ -138,7 +130,7 @@ fun shelfStates(
         .combine(content) { pkg, result -> shelfStateFor(pkg, result) }
         .distinctUntilChanged()
 
-enum class FocusArea { Dock, Shelf, Settings }
+enum class FocusArea { Dock, Shelf, Settings, Resume }
 
 /**
  * A qué app del dock vuelve el foco: la que lo tenía si sigue en la fila; si no (desinstalada
@@ -148,8 +140,8 @@ fun dockReturnPackage(focused: String?, visible: List<String>): String? =
     focused?.takeIf { it in visible } ?: visible.firstOrNull()
 
 /**
- * Dónde está el foco. [focusedPackage] solo cambia con el foco en el dock: en la tira o en
- * el engranaje la tira y el fondo no cambian de app.
+ * Dónde está el foco. [focusedPackage] solo cambia con el foco en el dock: en la tira, la
+ * fila de abajo o el engranaje la tira y el fondo no cambian de app.
  */
 class HomeFocus {
     private val _focusedPackage = MutableStateFlow<String?>(null)
@@ -166,6 +158,15 @@ class HomeFocus {
     @Suppress("UNUSED_PARAMETER")
     fun onShelfFocused(item: ContentItem) {
         _area.value = FocusArea.Shelf
+    }
+
+    fun onResumeFocused() {
+        _area.value = FocusArea.Resume
+    }
+
+    /** Tarjeta "Apps" al final del dock: no es una app, la enfocada sigue siendo la última. */
+    fun onAppsCardFocused() {
+        _area.value = FocusArea.Dock
     }
 
     fun onSettingsFocused() {

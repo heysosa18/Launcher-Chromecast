@@ -23,9 +23,9 @@ class ClockFormatTest {
 
     @Test
     fun formatoDeFecha() {
-        assertEquals("lun 30 nov", formatDate(Calendar.MONDAY, 30, Calendar.NOVEMBER))
-        assertEquals("dom 1 ene", formatDate(Calendar.SUNDAY, 1, Calendar.JANUARY))
-        assertEquals("sáb 31 dic", formatDate(Calendar.SATURDAY, 31, Calendar.DECEMBER))
+        assertEquals("Lunes 30", formatDate(Calendar.MONDAY, 30))
+        assertEquals("Domingo 1", formatDate(Calendar.SUNDAY, 1))
+        assertEquals("Sábado 31", formatDate(Calendar.SATURDAY, 31))
     }
 
     @Test

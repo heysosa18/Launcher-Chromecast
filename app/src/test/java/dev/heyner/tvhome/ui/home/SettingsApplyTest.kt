@@ -48,29 +48,23 @@ class SettingsApplyTest {
     private val ok = TvContentResult.Ok(mapOf("p" to AppContent("p", listOf(cw, rec))))
 
     @Test
-    fun conTodoActivadoElContenidoNoCambia() {
-        assertSame(ok, filterSections(ok, showContinueWatching = true, showRecommendations = true))
-    }
-
-    @Test
-    fun ocultarSeguirViendoORecomendaciones() {
-        assertEquals(listOf(rec), sections(filterSections(ok, showContinueWatching = false, showRecommendations = true)))
-        assertEquals(listOf(cw), sections(filterSections(ok, showContinueWatching = true, showRecommendations = false)))
-        assertEquals(emptyList<ContentSection>(), sections(filterSections(ok, false, false)))
+    fun laTiraSoloMuestraRecomendaciones() {
+        assertEquals(listOf(rec), sections(filterSections(ok, showRecommendations = true)))
     }
 
     @Test
     fun appSinSeccionesTrasFiltrarSeVeComoVacia() {
-        val r = filterSections(ok, showContinueWatching = false, showRecommendations = false)
+        val r = filterSections(ok, showRecommendations = false)
+        assertEquals(emptyList<ContentSection>(), sections(r))
         assertEquals(ShelfState.Empty("p"), shelfStateFor("p", r))
     }
 
     @Test
     fun permisoOErrorNoSeFiltran() {
         val e = TvContentResult.Error("x")
-        assertSame(e, filterSections(e, false, false))
-        assertSame(TvContentResult.PermissionMissing, filterSections(TvContentResult.PermissionMissing, false, false))
-        assertNull(filterSections(null, false, false))
+        assertSame(e, filterSections(e, false))
+        assertSame(TvContentResult.PermissionMissing, filterSections(TvContentResult.PermissionMissing, false))
+        assertNull(filterSections(null, false))
     }
 
     // --- Reloj ---

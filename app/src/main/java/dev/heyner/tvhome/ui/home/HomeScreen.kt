@@ -40,7 +40,18 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.R
+import dev.heyner.tvhome.data.resumeKey
+import dev.heyner.tvhome.data.BackdropMode
+import dev.heyner.tvhome.data.AppArt
 import dev.heyner.tvhome.data.HomeSettings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import dev.heyner.tvhome.home.HomeButtonService
 import dev.heyner.tvhome.data.model.AppEntry
 import dev.heyner.tvhome.openAccessibilitySettings
 import dev.heyner.tvhome.openSystemSettings
@@ -60,6 +71,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val online by viewModel.online.collectAsState()
     // Menú de una app (mantener OK sobre ella), modo mover (P8) y diálogo "Apps" (mantener OK en
     // el engranaje).
+    var menuAnchor by remember { mutableStateOf<MenuAnchor?>(null) }
     var menuPkg by remember { mutableStateOf<String?>(null) }
     var movingPkg by remember { mutableStateOf<String?>(null) }
     val moveKeys = remember { arrayOfNulls<MoveModeKeys>(1) }
@@ -71,6 +83,24 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val context = LocalContext.current
     val settingsFocus = remember { FocusRequester() }
     val shelfFocus = remember { FocusRequester() }
+    // Póster de "Seguir viendo" con el menú abierto (mantener OK) y diálogo de apps de esa fila.
+    var resumeMenu by remember { mutableStateOf<ContentItem?>(null) }
+    var showResumeApps by remember { mutableStateOf(false) }
+    val resumeApps by viewModel.resumeApps.collectAsState()
+    val resumeFocus = remember { mutableMapOf<String, FocusRequester>() }
+    val resumeRequesterFor: (ContentItem) -> FocusRequester = { resumeFocus.getOrPut(resumeKey(it)) { FocusRequester() } }
+    val appsCardFocus = remember { FocusRequester() }
+    val resume by viewModel.resume.collectAsState()
+    // La fila "Seguir viendo" de abajo solo asoma; al entrar en ella toda la pantalla sube (0..1).
+    val slide = remember { Animatable(0f) }
+    LaunchedEffect(viewModel) {
+        viewModel.focusArea
+            .map { it == FocusArea.Resume }
+            .distinctUntilChanged()
+            .collectLatest { up -> slide.animateTo(if (up) 1f else 0f, tween(SLIDE_MS)) }
+    }
+    var showAppGrid by remember { mutableStateOf(false) }
+    val gridApps by viewModel.gridApps.collectAsState()
     val appFocus = remember { mutableMapOf<String, FocusRequester>() }
     val requesterFor: (String) -> FocusRequester = { pkg -> appFocus.getOrPut(pkg) { FocusRequester() } }
 
@@ -101,7 +131,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
     // ABAJO desde el engranaje: la tira si hay contenido; si no, la app del dock.
     val downFromSettings: () -> FocusRequester = { if (shelfReady()) shelfFocus else returnToDock() }
 
-    // BACK: con el foco en la tira o el engranaje vuelve a la app del dock; en el dock no hace
+    // BACK: con el foco en la tira, la fila de abajo o el engranaje vuelve a la app del dock; en el dock no hace
     // nada (un launcher no se cierra).
     BackHandler(enabled = true) {
         if (viewModel.focusArea.value != FocusArea.Dock) {
@@ -140,6 +170,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
             viewModel.onOpenSettingsHandled()
             showGearMenu = false
             showAppsDialog = false
+            showAppGrid = false
+            showResumeApps = false
+            resumeMenu = null
             menuPkg = null
             movingPkg = null
             showSettings = true
@@ -152,6 +185,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
             showGearMenu = false
             showSettings = false
             showAppsDialog = false
+            showAppGrid = false
+            showResumeApps = false
+            resumeMenu = null
             menuPkg = null
             movingPkg = null
             val first = apps.firstOrNull() ?: return@collect
@@ -202,6 +238,10 @@ fun HomeScreen(viewModel: HomeViewModel) {
         rowState.ensureVisible(index)
     }
 
+    val artFor: @Composable (AppEntry) -> AppArt? = { app ->
+        produceState(initialValue = viewModel.peekArt(app), app) { value = viewModel.art(app) }.value
+    }
+
     apps.firstOrNull { it.packageName == menuPkg }?.let { app ->
         val pkg = app.packageName
         val focusCard: (String) -> Unit = { target ->
@@ -209,7 +249,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 .onFailure { Log.w(HomeViewModel.TAG, "Menú: no se pudo enfocar $target", it) }
         }
         AppMenu(
-            appLabel = app.label,
+            anchor = menuAnchor,
             options = appMenuOptions(apps.size),
             onSelect = { option ->
                 menuPkg = null
@@ -238,13 +278,62 @@ fun HomeScreen(viewModel: HomeViewModel) {
         )
     }
 
+    resumeMenu?.let { item ->
+        val focusPoster: (ContentItem?) -> Unit = { target ->
+            runCatching { (target?.let(resumeRequesterFor) ?: returnToDock()).requestFocus() }
+                .onFailure { Log.w(HomeViewModel.TAG, "Seguir viendo: no se pudo devolver el foco", it) }
+        }
+        ResumeMenu(
+            anchor = menuAnchor,
+            appLabel = apps.firstOrNull { it.packageName == item.packageName }?.label ?: item.packageName,
+            // El foco pasa a otro póster antes de que este desaparezca.
+            onRemove = {
+                resumeMenu = null
+                focusPoster(focusAfterRemove(resume, item) { resumeKey(it) == resumeKey(item) })
+                viewModel.dismissResume(item)
+            },
+            onBlockApp = {
+                resumeMenu = null
+                focusPoster(focusAfterRemove(resume, item) { it.packageName == item.packageName })
+                viewModel.setResumeVisible(item.packageName, false)
+            },
+            onDismiss = {
+                resumeMenu = null
+                focusPoster(item)
+            },
+        )
+    }
+
+    if (showResumeApps) {
+        AppsDialog(
+            title = stringResource(R.string.resume_apps_title),
+            apps = resumeApps,
+            artFor = artFor,
+            onToggle = viewModel::setResumeVisible,
+            onDismiss = {
+                showResumeApps = false
+                runCatching { settingsFocus.requestFocus() }
+            },
+        )
+    }
+
     if (showGearMenu) {
         GearMenu(
+            anchor = menuAnchor,
             homeAssigned = homeAssigned,
             onAssignHome = { showGearMenu = false; openAccessibilitySettings(context) },
             onHeynerSettings = { showGearMenu = false; showSettings = true },
             onSystemSettings = { showGearMenu = false; openSystemSettings(context) },
             onApps = { showGearMenu = false; showAppsDialog = true },
+            onSuspend = if (homeAssigned && HomeButtonService.canSuspend) {
+                {
+                    showGearMenu = false
+                    runCatching { returnToDock().requestFocus() }
+                    suspendDevice(context)
+                }
+            } else {
+                null
+            },
             onDismiss = {
                 showGearMenu = false
                 runCatching { settingsFocus.requestFocus() }
@@ -260,6 +349,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
             onExport = viewModel::exportBackup,
             onImport = viewModel::importBackup,
             onOpenApps = { showSettings = false; showAppsDialog = true },
+            onOpenResumeApps = { showSettings = false; showResumeApps = true },
             onDismiss = {
                 showSettings = false
                 runCatching { settingsFocus.requestFocus() }
@@ -269,7 +359,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
 
     if (showAppsDialog) {
         AppsDialog(
+            title = stringResource(R.string.apps_title),
             apps = allApps,
+            artFor = artFor,
             onToggle = viewModel::setAppVisible,
             onDismiss = {
                 showAppsDialog = false
@@ -287,12 +379,38 @@ fun HomeScreen(viewModel: HomeViewModel) {
             .onFailure { Log.w(HomeViewModel.TAG, "No se pudo enfocar la primera app", it) }
     }
 
+    // Lo que baja la fila de "Seguir viendo" respecto al dock, y lo que sube la pantalla al entrar en ella.
+    val slideDistance = (settings.posterHeight.dp + RESUME_TITLE_DP).dp + RESUME_GAP
+
+    if (showAppGrid) {
+        AppGrid(
+            apps = gridApps,
+            artFor = artFor,
+            focusedScale = settings.focusScale.dockFactor,
+            onOpen = { app ->
+                showAppGrid = false
+                runCatching { returnToDock().requestFocus() }
+                launchApp(context, app)
+            },
+            onInfo = { openAppInfo(context, it.packageName) },
+            onDismiss = {
+                showAppGrid = false
+                runCatching { appsCardFocus.requestFocus() }
+            },
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         FocusedBackdrop(viewModel)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = -slide.value * slideDistance.toPx() }
+                .onFocusChanged { onScreenFocus(it.hasFocus) },
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .onFocusChanged { onScreenFocus(it.hasFocus) }
                 .padding(vertical = Overscan.Vertical),
         ) {
             HomeTopBar(
@@ -302,7 +420,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 downTarget = downFromSettings,
                 homeAssigned = homeAssigned,
                 hint = if (movingPkg != null) stringResource(R.string.move_hint) else null,
-                onSettingsLongClick = { showGearMenu = true },
+                onSettingsLongClick = { menuAnchor = it; showGearMenu = true },
                 settings = settings,
                 online = online,
                 modifier = Modifier
@@ -310,9 +428,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     .padding(horizontal = Overscan.Horizontal)
                     .onFocusChanged { if (it.hasFocus) viewModel.onSettingsFocused() },
             )
-            // Zona de contenido: la tira, alineada abajo, 20 dp encima del dock.
+            // Zona de contenido: la tira, alineada abajo, 8 dp encima del dock.
             Box(
-                modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 20.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 8.dp),
                 contentAlignment = Alignment.BottomStart,
             ) {
                 ContentShelf(
@@ -328,7 +446,10 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     online = online,
                 )
             }
-            Dock(cardHeight = settings.dockSize.heightDp.dp) {
+            Dock(
+                cardHeight = settings.dockSize.heightDp.dp,
+                fill = if (settings.backdropMode == BackdropMode.PHOTO) DockSpec.PhotoFill else DockSpec.Fill,
+            ) {
                 if (apps.isEmpty()) {
                     Text(
                         text = stringResource(R.string.loading_apps),
@@ -338,14 +459,16 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 } else {
                     AppsRow(
                         apps = apps,
-                        artFor = { app ->
-                            produceState(initialValue = viewModel.peekArt(app), app) { value = viewModel.art(app) }.value
-                        },
+                        artFor = artFor,
                         focusRequesterFor = requesterFor,
                         upTarget = upFromDock,
+                        downTarget = { resume.firstOrNull()?.let(resumeRequesterFor) ?: FocusRequester.Cancel },
+                        appsCardFocus = appsCardFocus,
+                        onAppsCardFocused = viewModel::onAppsCardFocused,
+                        onAppsCardClick = { showAppGrid = true },
                         onFocused = { viewModel.onAppFocused(it.packageName) },
                         onClick = { launchApp(context, it) },
-                        onLongClick = { menuPkg = it.packageName },
+                        onLongClick = { app, anchor -> menuAnchor = anchor; menuPkg = app.packageName },
                         state = rowState,
                         movingPkg = movingPkg,
                         onMoveKey = onMoveKey,
@@ -357,7 +480,31 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 }
             }
         }
+        if (resume.isNotEmpty()) {
+            ResumeRow(
+                items = resume,
+                appLabel = { pkg -> apps.firstOrNull { it.packageName == pkg }?.label },
+                posterHeightDp = settings.posterHeight.dp,
+                focusedScale = settings.focusScale.factor,
+                online = online,
+                focusRequesterFor = resumeRequesterFor,
+                upTarget = returnToDock,
+                onFocused = viewModel::onResumeFocused,
+                onClick = { item -> launchContent(context, item, apps) },
+                onLongClick = { item, anchor -> menuAnchor = anchor; resumeMenu = item },
+                modifier = Modifier.align(Alignment.BottomStart).offset(y = slideDistance - Overscan.Vertical),
+            )
+        }
+        }
     }
+}
+
+/** Hueco entre el dock y la fila de abajo; en reposo asoman unos 14 dp. */
+private val RESUME_GAP = 13.dp
+private const val SLIDE_MS = 220
+
+private fun suspendDevice(context: Context) {
+    if (!HomeButtonService.suspendDevice()) Toast.makeText(context, R.string.suspend_failed, Toast.LENGTH_LONG).show()
 }
 
 /** Desplaza la fila lo justo para que el ítem [index] se vea entero. */
@@ -388,7 +535,7 @@ private fun HomeTopBar(
     downTarget: () -> FocusRequester,
     homeAssigned: Boolean,
     hint: String?,
-    onSettingsLongClick: () -> Unit,
+    onSettingsLongClick: (MenuAnchor?) -> Unit,
     online: Boolean,
     modifier: Modifier = Modifier,
 ) {

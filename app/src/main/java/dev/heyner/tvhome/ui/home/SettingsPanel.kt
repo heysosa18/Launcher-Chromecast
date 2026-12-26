@@ -66,6 +66,7 @@ fun SettingsPanel(
     onExport: suspend () -> String?,
     onImport: suspend () -> ImportResult,
     onOpenApps: () -> Unit,
+    onOpenResumeApps: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -134,6 +135,14 @@ fun SettingsPanel(
                                     if (enabled && e.type == KeyEventType.KeyDown) onChange(cycle(settings, row, delta))
                                     true
                                 },
+                        )
+                    }
+                    if (section == SettingSection.CONTENT) item(key = "resume-apps") {
+                        DenseListItem(
+                            selected = false,
+                            enabled = settings.showContinueWatching,
+                            onClick = onOpenResumeApps,
+                            headlineContent = { Text(stringResource(R.string.settings_resume_apps)) },
                         )
                     }
                 }

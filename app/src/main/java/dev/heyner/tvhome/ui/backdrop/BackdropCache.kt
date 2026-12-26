@@ -5,6 +5,7 @@ import android.util.Log
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import dev.heyner.tvhome.data.BackdropMode
 import kotlinx.coroutines.CancellationException
 
 /** Fondo que muestra la pantalla. [Default] = degradado genérico de la app. */
@@ -25,12 +26,14 @@ class BackdropCache(maxEntries: Int = MAX_ENTRIES) {
 }
 
 /** Genera y guarda el fondo de cada app. Nunca lanza: ante un fallo, fondo genérico. */
-class BackdropRepository {
+class BackdropRepository(private val photo: PhotoBackdrop) {
     private val renderer = BackdropRenderer()
     private val cache = BackdropCache()
 
     /** [banner] = el del dock ([dev.heyner.tvhome.data.AppArtCache]); se ignora en "Negro". */
     suspend fun get(pkg: String, banner: Bitmap?, style: BackdropStyle = BackdropStyle()): BackdropState {
+        // Con "Foto" el fondo es el mismo para todas las apps; sin foto, el color de la app.
+        if (style.mode == BackdropMode.PHOTO) photo.load()?.let { return BackdropState.Ready(PHOTO_PACKAGE, it) }
         val key = backdropKey(pkg, style)
         cache[key]?.let { return it }
         return try {
@@ -43,5 +46,10 @@ class BackdropRepository {
             Log.w(BackdropRenderer.TAG, "Fondo de $pkg falló: $e")
             BackdropState.Default
         }
+    }
+
+    private companion object {
+        /** La foto no es de ninguna app: mismo estado para todas, así no hay fundido al moverse. */
+        const val PHOTO_PACKAGE = ""
     }
 }

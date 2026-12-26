@@ -17,13 +17,15 @@
     <string name="move_hint">"‹ ›  para mover    ·    OK  para dejarla aquí"</string>
 
     <!-- Tira de contenido -->
-    <string name="shelf_empty">Esta app no publica contenido</string>
     <string name="shelf_permission_missing">Falta el permiso para leer el contenido</string>
     <string name="shelf_permission_command" translatable="false">adb shell pm grant dev.heyner.tvhome android.permission.READ_TV_LISTINGS</string>
     <string name="shelf_error">No se pudo leer el contenido de las apps</string>
 
     <!-- Barra superior -->
     <string name="offline">Sin conexión</string>
+    <string name="suspend">Suspender</string>
+    <string name="all_apps">Todas las apps</string>
+    <string name="suspend_failed">No se pudo suspender</string>
 
     <!-- Menús y diálogos -->
     <string name="settings_title">Ajustes</string>
@@ -33,9 +35,13 @@
     <string name="system_settings">Ajustes del sistema</string>
     <string name="apps_order">Orden y apps visibles</string>
     <string name="apps_title">Apps</string>
+    <string name="resume_apps_title">Apps en Seguir viendo</string>
+    <string name="resume_remove">Quitar de Seguir viendo</string>
+    <string name="resume_block_app">No mostrar nada de %1$s</string>
 
     <!-- Panel de Ajustes -->
     <string name="settings_value">"‹  %1$s  ›"</string>
+    <string name="settings_resume_apps">Apps en Seguir viendo…</string>
     <string name="settings_apps_order">Orden y apps visibles…</string>
     <string name="backup_export">Exportar copia</string>
     <string name="backup_import">Importar copia</string>

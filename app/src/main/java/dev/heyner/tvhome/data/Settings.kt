@@ -3,8 +3,8 @@ package dev.heyner.tvhome.data
 /**
  * Ajustes de HeynerTV (Fase A). Modelo puro: se prueba en JVM.
  *
- * Los valores por defecto reproducen la 1.0.0, salvo dos cambios de 1.2.0: la fuente Lexend y el
- * nombre de la app enfocada en la barra superior.
+ * Los valores por defecto son los del inicio con foto de 1.3.0: foto de fondo, dock y pósters
+ * pequeños, fecha visible y "Seguir viendo" de todas las apps bajo el dock.
  * Cada opción tiene una [Keyed.key] estable: es lo que se guarda en disco,
  * así renombrar un enum no invalida lo guardado.
  */
@@ -17,6 +17,7 @@ enum class DockSize(override val key: String, val widthDp: Int, val heightDp: In
 }
 
 enum class PosterHeight(override val key: String, val dp: Int) : Keyed {
+    MINI("mini", 110),
     SMALL("small", 140),
     NORMAL("normal", 170),
     LARGE("large", 200),
@@ -36,6 +37,9 @@ enum class ClockMode(override val key: String) : Keyed {
 
 enum class BackdropMode(override val key: String) : Keyed {
     APP_COLOR("app_color"), BLACK("black"),
+
+    /** Foto propia copiada a la TV; si falta, color de la app. */
+    PHOTO("photo"),
 }
 
 enum class BackdropIntensity(override val key: String, val topFactor: Float, val midFactor: Float) : Keyed {
@@ -59,18 +63,18 @@ enum class AppFont(override val key: String, val label: String) : Keyed {
 }
 
 data class HomeSettings(
-    val dockSize: DockSize = DockSize.NORMAL,
-    val posterHeight: PosterHeight = PosterHeight.NORMAL,
+    val dockSize: DockSize = DockSize.SMALL,
+    val posterHeight: PosterHeight = PosterHeight.MINI,
     val focusScale: FocusScale = FocusScale.NORMAL,
     val clockMode: ClockMode = ClockMode.SYSTEM,
-    val backdropMode: BackdropMode = BackdropMode.APP_COLOR,
+    val backdropMode: BackdropMode = BackdropMode.PHOTO,
     val backdropIntensity: BackdropIntensity = BackdropIntensity.NORMAL,
     val showContinueWatching: Boolean = true,
     val showRecommendations: Boolean = true,
     val homeLongPress: HomeLongPressAction = HomeLongPressAction.SYSTEM_SETTINGS,
     val font: AppFont = AppFont.LEXEND,
-    val showAppName: Boolean = true,
-    val showDate: Boolean = false,
+    val showAppName: Boolean = false,
+    val showDate: Boolean = true,
 ) {
     fun toMap(): Map<String, String> = mapOf(
         K_DOCK to dockSize.key,

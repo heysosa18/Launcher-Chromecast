@@ -16,6 +16,14 @@ class BackupTest {
     }
 
     @Test
+    fun idaYVueltaDeAppsQuitadasDeSeguirViendo() {
+        for (blocked in listOf(emptySet(), setOf("com.a", "com.b"))) {
+            val b = sample.copy(resumeBlocked = blocked)
+            assertEquals(b, decodeBackup(encodeBackup(b)))
+        }
+    }
+
+    @Test
     fun idaYVueltaSinOcultas() {
         val b = sample.copy(apps = AppPrefs(order = listOf("com.a"), hidden = emptySet()))
         assertEquals(b, decodeBackup(encodeBackup(b)))

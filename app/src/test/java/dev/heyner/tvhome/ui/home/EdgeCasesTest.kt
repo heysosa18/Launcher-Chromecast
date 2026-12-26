@@ -11,7 +11,7 @@ class EdgeCasesTest {
     fun longTitleWithEmojisAndNewlinesIsFlattened() {
         val raw = "  🔴 EN VIVO 🎮\n\nJugando   todo\tel día 😂🔥  "
         assertEquals("🔴 EN VIVO 🎮 Jugando todo el día 😂🔥", displayTitle(raw))
-        assertEquals(2, TITLE_MAX_LINES)
+        assertEquals(1, TITLE_MAX_LINES)
     }
 
     @Test

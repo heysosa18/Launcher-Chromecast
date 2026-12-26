@@ -6,16 +6,16 @@ import org.junit.Test
 
 class SettingsTest {
 
-    // Los valores por defecto reproducen exactamente HeynerTV 1.0.0: sin tocar nada, nada cambia.
+    // Inicio con foto (decisión del usuario): apps de 72 dp y pósters de 110 dp.
     @Test
-    fun porDefectoEsElAspectoDe100() {
+    fun porDefectoEsElInicioConFoto() {
         val s = HomeSettings()
-        assertEquals(160, s.dockSize.widthDp)
-        assertEquals(90, s.dockSize.heightDp)
-        assertEquals(170, s.posterHeight.dp)
+        assertEquals(128, s.dockSize.widthDp)
+        assertEquals(72, s.dockSize.heightDp)
+        assertEquals(110, s.posterHeight.dp)
         assertEquals(1.08f, s.focusScale.factor, 0f)
         assertEquals(ClockMode.SYSTEM, s.clockMode)
-        assertEquals(BackdropMode.APP_COLOR, s.backdropMode)
+        assertEquals(BackdropMode.PHOTO, s.backdropMode)
         assertEquals(0.65f, s.backdropIntensity.topFactor, 0f)
         assertEquals(0.35f, s.backdropIntensity.midFactor, 0f)
         assertTrue(s.showContinueWatching)
@@ -62,8 +62,8 @@ class SettingsTest {
             showRecommendations = false,
             homeLongPress = HomeLongPressAction.NOTHING,
             font = AppFont.FIGTREE,
-            showAppName = false,
-            showDate = true,
+            showAppName = true,
+            showDate = false,
         )
         assertEquals(s, HomeSettings.fromMap(s.toMap()))
     }
@@ -73,18 +73,19 @@ class SettingsTest {
     fun clavesYValoresGuardadosSonEstables() {
         assertEquals(
             mapOf(
-                "dock_size" to "normal",
-                "poster_height" to "normal",
+                "dock_size" to "small",
+                "poster_height" to "mini",
                 "focus_scale" to "normal",
                 "clock_mode" to "system",
-                "backdrop_mode" to "app_color",
+                "backdrop_mode" to "photo",
                 "backdrop_intensity" to "normal",
                 "show_continue_watching" to "true",
                 "show_recommendations" to "true",
                 "home_long_press" to "system_settings",
                 "font" to "lexend",
-                "show_app_name" to "true",
-                "show_date" to "false",
+                "show_app_name" to "false",
+                "show_date" to "true",
+
             ),
             HomeSettings().toMap(),
         )
@@ -93,7 +94,7 @@ class SettingsTest {
     @Test
     fun opcionesEnOrdenDeMenorAMayor() {
         assertEquals(listOf(128, 160, 192), DockSize.entries.map { it.widthDp })
-        assertEquals(listOf(140, 170, 200), PosterHeight.entries.map { it.dp })
+        assertEquals(listOf(110, 140, 170, 200), PosterHeight.entries.map { it.dp })
         assertEquals(listOf(1.00f, 1.05f, 1.08f, 1.12f), FocusScale.entries.map { it.factor })
     }
 
@@ -109,17 +110,28 @@ class SettingsTest {
     }
 
     @Test
-    fun nombreDeLaAppSePuedeApagar() {
-        assertTrue(HomeSettings().showAppName)
-        assertEquals(false, HomeSettings.fromMap(mapOf("show_app_name" to "false")).showAppName)
+    fun nombreDeLaAppSePuedeEncender() {
+        assertEquals(false, HomeSettings().showAppName)
+        assertTrue(HomeSettings.fromMap(mapOf("show_app_name" to "true")).showAppName)
     }
 
-    // Apagada por defecto: el home queda como antes.
     @Test
-    fun fechaSePuedeEncender() {
-        assertEquals(false, HomeSettings().showDate)
-        assertEquals(true, HomeSettings.fromMap(mapOf("show_date" to "true")).showDate)
-        assertEquals(false, HomeSettings.fromMap(mapOf("show_date" to "quizá")).showDate)
+    fun fechaSePuedeApagar() {
+        assertTrue(HomeSettings().showDate)
+        assertEquals(false, HomeSettings.fromMap(mapOf("show_date" to "false")).showDate)
+        assertTrue(HomeSettings.fromMap(mapOf("show_date" to "quizá")).showDate)
+    }
+
+    // Lo guardado por 1.2.1 no se pisa con los valores de fábrica nuevos.
+    @Test
+    fun losAjustesDe121SeConservan() {
+        val s = HomeSettings.fromMap(
+            mapOf("dock_size" to "normal", "poster_height" to "normal", "backdrop_mode" to "app_color", "show_date" to "false"),
+        )
+        assertEquals(DockSize.NORMAL, s.dockSize)
+        assertEquals(PosterHeight.NORMAL, s.posterHeight)
+        assertEquals(BackdropMode.APP_COLOR, s.backdropMode)
+        assertEquals(false, s.showDate)
     }
 
     @Test

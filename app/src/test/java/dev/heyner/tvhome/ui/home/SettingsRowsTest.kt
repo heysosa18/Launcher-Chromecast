@@ -11,7 +11,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsRowsTest {
-    private val d = HomeSettings()
+    // Punto de partida fijo, para no depender de los valores de fábrica.
+    private val d = HomeSettings(
+        dockSize = DockSize.NORMAL, backdropMode = BackdropMode.APP_COLOR, showAppName = true, showDate = false,
+    )
 
     @Test
     fun ordenDeLasFilasPorSeccion() {
@@ -77,10 +80,11 @@ class SettingsRowsTest {
     }
 
     @Test
-    fun textosDeLosValoresPorDefecto() {
+    fun textosDeLosValores() {
         assertEquals("Normal", valueLabel(d, SettingRow.DOCK_SIZE))
         assertEquals("Del sistema", valueLabel(d, SettingRow.CLOCK))
         assertEquals("Color de la app", valueLabel(d, SettingRow.BACKDROP))
+        assertEquals("Foto", valueLabel(d.copy(backdropMode = BackdropMode.PHOTO), SettingRow.BACKDROP))
         assertEquals("Sí", valueLabel(d, SettingRow.SHOW_CONTINUE))
         assertEquals("Ajustes del sistema", valueLabel(d, SettingRow.HOME_LONG_PRESS))
     }
@@ -89,6 +93,7 @@ class SettingsRowsTest {
     fun intensidadNoAplicaConFondoNegro() {
         assertTrue(isEnabled(d, SettingRow.BACKDROP_INTENSITY))
         assertFalse(isEnabled(d.copy(backdropMode = BackdropMode.BLACK), SettingRow.BACKDROP_INTENSITY))
+        assertFalse(isEnabled(d.copy(backdropMode = BackdropMode.PHOTO), SettingRow.BACKDROP_INTENSITY))
         assertTrue(SettingRow.entries.filter { it != SettingRow.BACKDROP_INTENSITY }.all { isEnabled(d.copy(backdropMode = BackdropMode.BLACK), it) })
     }
 

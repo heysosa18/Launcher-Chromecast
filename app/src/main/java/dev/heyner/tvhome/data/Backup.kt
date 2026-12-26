@@ -4,20 +4,27 @@ package dev.heyner.tvhome.data
  * Copia de seguridad del orden de la fila y de los ajustes (F3). Modelo puro: se prueba en JVM.
  *
  * Formato: texto de líneas `clave=valor`. La primera es `heynertv-backup=1`; después `order=` y
- * `hidden=` (paquetes separados por coma) y cada par de [HomeSettings.toMap]. Se puede leer y
+ * `hidden=` (paquetes separados por coma), `resume_blocked=` (igual) y cada par de [HomeSettings.toMap]. Se puede leer y
  * editar a mano.
  */
-data class Backup(val apps: AppPrefs, val settings: HomeSettings)
+data class Backup(
+    val apps: AppPrefs,
+    val settings: HomeSettings,
+    /** Apps quitadas de "Seguir viendo"; null en copias anteriores a 1.3.0: no se cambian. */
+    val resumeBlocked: Set<String>? = null,
+)
 
 private const val HEADER_KEY = "heynertv-backup"
 private const val VERSION = "1"
 private const val K_ORDER = "order"
 private const val K_HIDDEN = "hidden"
+private const val K_RESUME_BLOCKED = "resume_blocked"
 
 fun encodeBackup(b: Backup): String = buildString {
     append("$HEADER_KEY=$VERSION\n")
     append("$K_ORDER=${b.apps.order.joinToString(",")}\n")
     append("$K_HIDDEN=${b.apps.order.filter { it in b.apps.hidden }.joinToString(",")}\n")
+    b.resumeBlocked?.let { append("$K_RESUME_BLOCKED=${it.sorted().joinToString(",")}\n") }
     b.settings.toMap().forEach { (k, v) -> append("$k=$v\n") }
 }
 
@@ -38,7 +45,8 @@ fun decodeBackup(text: String): Backup? {
     val hidden = pairs[K_HIDDEN]?.splitPackages().orEmpty().toSet()
     return Backup(
         apps = AppPrefs(order = order, hidden = hidden),
-        settings = HomeSettings.fromMap(pairs - K_ORDER - K_HIDDEN),
+        settings = HomeSettings.fromMap(pairs - K_ORDER - K_HIDDEN - K_RESUME_BLOCKED),
+        resumeBlocked = pairs[K_RESUME_BLOCKED]?.splitPackages()?.toSet(),
     )
 }
 

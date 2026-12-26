@@ -60,6 +60,10 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.tv.material3.LocalTextStyle
 import dev.heyner.tvhome.R
 import dev.heyner.tvhome.data.model.ContentItem
 import dev.heyner.tvhome.ui.theme.Overscan
@@ -67,7 +71,11 @@ import dev.heyner.tvhome.ui.theme.TvHomeColors
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-private val PosterShape = RoundedCornerShape(12.dp)
+internal val POSTER_CORNER = 12.dp
+private val PosterShape = RoundedCornerShape(POSTER_CORNER)
+/** Sombra para que los títulos se lean sobre las zonas claras de una foto. */
+internal val ShelfTextStyle: TextStyle
+    @Composable get() = LocalTextStyle.current.copy(shadow = Shadow(Color.Black, Offset(0f, 1f), blurRadius = 6f))
 private val PlaceholderGray = Color(0xFF3A3F47)
 
 /** Espacio vertical para que el póster enfocado (escala 1.08) no se recorte: 170 * 0.04 ≈ 7 dp. */
@@ -148,13 +156,13 @@ fun ContentShelf(
                     onItemClick = onItemClick,
                 )
             }
-            is ShelfState.Empty -> ShelfMessage(stringResource(R.string.shelf_empty))
             ShelfState.PermissionMissing -> ShelfMessage(
                 stringResource(R.string.shelf_permission_missing),
                 stringResource(R.string.shelf_permission_command),
             )
             ShelfState.Error -> ShelfMessage(stringResource(R.string.shelf_error))
-            ShelfState.Loading -> Spacer(Modifier.fillMaxWidth().height(1.dp))
+            // Sin contenido no se dice nada: se ve el fondo.
+            is ShelfState.Empty, ShelfState.Loading -> Spacer(Modifier.fillMaxWidth().height(1.dp))
         }
     }
 }
@@ -226,7 +234,7 @@ private fun ShelfRow(
                 )
             }
         }
-        // Título del ítem enfocado bajo la tira: hasta 2 líneas con elipsis (alto reservado
+        // Título del ítem enfocado bajo la tira: una línea con elipsis (alto reservado
         // aunque esté vacío, para que la tira no salte).
         Text(
             text = focusedTitle?.let(::displayTitle).orEmpty(),
@@ -235,11 +243,12 @@ private fun ShelfRow(
             lineHeight = 19.sp,
             maxLines = TITLE_MAX_LINES,
             overflow = TextOverflow.Ellipsis,
+            style = ShelfTextStyle,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Overscan.Horizontal)
                 .padding(top = 2.dp)
-                .height(40.dp),
+                .height(20.dp),
         )
     }
 }
@@ -268,6 +277,7 @@ private fun PosterItem(
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    style = ShelfTextStyle,
                     modifier = Modifier
                         .wrapContentWidth(Alignment.Start, unbounded = true)
                         .widthIn(max = (entry.sectionWidthDp - 8).coerceAtLeast(entry.widthDp).dp),
@@ -280,7 +290,7 @@ private fun PosterItem(
 }
 
 @Composable
-private fun PosterCard(
+internal fun PosterCard(
     item: ContentItem,
     widthDp: Int,
     heightDp: Int,
@@ -288,6 +298,7 @@ private fun PosterCard(
     online: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -302,6 +313,7 @@ private fun PosterCard(
     }
     Card(
         onClick = onClick,
+        onLongClick = onLongClick,
         modifier = modifier.size(widthDp.dp, heightDp.dp),
         shape = CardDefaults.shape(PosterShape),
         scale = CardDefaults.scale(focusedScale = focusedScale),

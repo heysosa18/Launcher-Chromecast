@@ -1,15 +1,28 @@
 # HeynerTV
 
 Launcher propio para **Chromecast con Google TV** (Android 14, 2 GB de RAM).
-Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.2.1**.
+Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.3.0**.
 
 Qué hace:
 - Dock inferior translúcido con tus apps (mantener OK sobre una app → Mover / Ocultar / Info de la app).
-- Arriba, el contenido de la app enfocada: "Seguir viendo" (con barra de progreso cuando la app publica duración y posición) y recomendaciones que cada app publica en TvProvider. OK sobre un póster lo abre en su app; un póster solo puede abrir la app que lo publicó.
-- Fondo con el color de la app enfocada.
+- Arriba, las recomendaciones que la app enfocada publica en TvProvider. OK sobre un póster lo abre en su app; un póster solo puede abrir la app que lo publicó.
+- Debajo del dock asoma "Seguir viendo" de todas las apps, de lo más reciente a lo más antiguo, con barra de progreso cuando la app publica duración y posición: ▼ la sube. Mantener OK sobre un póster lo quita (vuelve si lo ves de nuevo) o quita todo lo de esa app; en Ajustes, "Apps en Seguir viendo" elige qué apps aparecen.
+- Al final del dock, **Todas las apps**: parrilla con las instaladas, también las de teléfono; mantener OK abre su información.
+- Fondo con una foto propia (ver [Foto de fondo](#foto-de-fondo)) o con el color de la app enfocada.
 - Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles"; si Home no está asignado a HeynerTV, también "Asignar el botón Home" (abre Accesibilidad).
-- Ajustes de HeynerTV: tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, tipo de letra (Lexend de fábrica; también Outfit, Nunito, Figtree, Atkinson Hyperlegible Next o la del sistema), reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj (apagada de fábrica), fondo (color de la app o negro) y su intensidad, mostrar "Seguir viendo" y recomendaciones, y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica. "Exportar copia" e "Importar copia" guardan y restauran orden, ocultas y ajustes (ver [Copia de seguridad](#copia-de-seguridad)).
+- Ajustes de HeynerTV: tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, tipo de letra (Lexend de fábrica; también Outfit, Nunito, Figtree, Atkinson Hyperlegible Next o la del sistema), reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj, fondo (foto, color de la app o negro) y su intensidad, mostrar "Seguir viendo", recomendaciones y qué apps aparecen en "Seguir viendo", y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica. "Exportar copia" e "Importar copia" guardan y restauran orden, ocultas y ajustes (ver [Copia de seguridad](#copia-de-seguridad)).
 - El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home hace lo que elijas en Ajustes (por defecto, abre los Ajustes del sistema).
+
+### Novedades de 1.3.0
+
+- Foto de fondo propia, copiada a la TV con un script.
+- "Seguir viendo" de todas las apps en una sola fila debajo del dock; se pueden quitar títulos o apps enteras.
+- Parrilla con todas las apps instaladas, desde la última tarjeta del dock.
+- Los menús de mantener OK salen junto a la app o el póster, con iconos.
+- "Suspender" en el menú del engranaje (necesita el servicio del botón Home).
+- De fábrica: apps y pósters más pequeños, fecha visible y nombre de la app oculto. Al actualizar se conservan los ajustes guardados.
+- Engranaje a la izquierda; fecha y hora a la derecha.
+- Si una app no publica contenido, ya no aparece un aviso.
 
 ### Novedades de 1.2.1
 
@@ -54,9 +67,17 @@ Para desarrollar: `./gradlew assembleDebug` (más lenta en el dispositivo; la fl
 
 Si la HeynerTV instalada tiene otra firma, el script lo dice y pregunta antes de desinstalarla (se pierden orden, ocultas y ajustes; antes puedes hacer una copia, ver abajo).
 
+### Foto de fondo
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\wallpaper.ps1 <imagen>
+```
+
+Copia la imagen (JPG, PNG o WebP; ideal 1920x1080) a la carpeta de HeynerTV en la TV. Se usa con el ajuste **Fondo → Foto**; si no hay imagen, se ve el color de la app. No guardes en este repositorio imágenes con derechos de autor.
+
 ### Copia de seguridad
 
-En Ajustes de HeynerTV, **Exportar copia** guarda el orden de la fila, las apps ocultas y los ajustes en un archivo de texto en la TV; **Importar copia** los restaura (las apps que ya no estén instaladas se saltan y las nuevas quedan ocultas). Para guardar la copia en el PC o llevarla a otra instalación:
+En Ajustes de HeynerTV, **Exportar copia** guarda el orden de la fila, las apps ocultas, las quitadas de "Seguir viendo" y los ajustes en un archivo de texto en la TV; **Importar copia** los restaura (las apps que ya no estén instaladas se saltan y las nuevas quedan ocultas). Para guardar la copia en el PC o llevarla a otra instalación:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -Pull

@@ -13,6 +13,8 @@ data class ContentItem(
     val aspect: Float?,
     /** Fracción vista (0..1]; solo en "Continuar viendo" y si la app publica posición y duración. */
     val progress: Float? = null,
+    /** Última vez que se vio, para ordenar entre apps; solo en "Continuar viendo". */
+    val lastEngagementMillis: Long = 0,
 )
 
 data class ContentSection(val title: String, val items: List<ContentItem>)
