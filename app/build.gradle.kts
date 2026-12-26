@@ -91,5 +91,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
+    // org.json viene en Android, pero en los tests de JVM es un stub vacío.
+    testImplementation(libs.json)
     testImplementation(libs.kotlinx.coroutines.test)
 }

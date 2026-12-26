@@ -2,6 +2,7 @@ package dev.heyner.tvhome.ui.home
 
 import dev.heyner.tvhome.data.ClockMode
 import android.content.Context
+import android.content.Intent
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.R
+import dev.heyner.tvhome.ask.AskActivity
 import dev.heyner.tvhome.openSystemSettings
 import java.util.Calendar
 import kotlinx.coroutines.delay
@@ -45,7 +47,7 @@ private const val GEAR_SCALE = 1.1f
 private val BarText = Color.White.copy(alpha = 0.85f)
 
 /**
- * Barra superior: engranaje, aviso si no hay conexión ([online]) y texto ([leftText], ver [topBarLeftText]) a la
+ * Barra superior: engranaje, micrófono (preguntar a Claude), aviso si no hay conexión ([online]) y texto ([leftText], ver [topBarLeftText]) a la
  * izquierda; fecha ([showDate]) y reloj a la derecha.
  * [settingsFocusRequester] permite llegar al engranaje con DPAD_UP.
  * [downTarget] es a dónde va el foco con DPAD_DOWN (la última app enfocada).
@@ -81,6 +83,16 @@ fun TopBar(
             Icon(
                 painter = painterResource(R.drawable.ic_settings),
                 contentDescription = stringResource(R.string.settings_title),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        IconButton(
+            onClick = { context.startActivity(Intent(context, AskActivity::class.java)) },
+            modifier = Modifier.focusProperties { down = downTarget() },
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_mic),
+                contentDescription = stringResource(R.string.ask_title),
                 modifier = Modifier.size(24.dp),
             )
         }

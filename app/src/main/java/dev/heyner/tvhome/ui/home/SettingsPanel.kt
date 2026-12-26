@@ -67,6 +67,7 @@ fun SettingsPanel(
     onImport: suspend () -> ImportResult,
     onOpenApps: () -> Unit,
     onOpenResumeApps: () -> Unit,
+    onOpenClaudeKey: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -151,6 +152,13 @@ fun SettingsPanel(
                         selected = false,
                         onClick = onOpenApps,
                         headlineContent = { Text(stringResource(R.string.settings_apps_order)) },
+                    )
+                }
+                item(key = "claude-key") {
+                    DenseListItem(
+                        selected = false,
+                        onClick = onOpenClaudeKey,
+                        headlineContent = { Text(stringResource(R.string.settings_claude_key)) },
                     )
                 }
                 item(key = "section-" + SettingSection.BACKUP.name) { SectionTitle(SettingSection.BACKUP) }
