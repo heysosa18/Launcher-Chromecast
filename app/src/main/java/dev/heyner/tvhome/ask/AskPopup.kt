@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -222,6 +223,7 @@ private fun Reply(
         }
         if (titles.isNotEmpty()) {
             Box(Modifier.weight(1f))
+            Image(painterResource(R.drawable.logo_tmdb), contentDescription = "TMDB")
             Text(stringResource(R.string.ask_source), color = TvHomeColors.OnSurfaceMuted, fontSize = 12.sp)
         }
     }

@@ -80,7 +80,7 @@
     <string name="ask_paid">Alquiler o compra: %1$s</string>
     <string name="ask_nowhere">No está en streaming aquí</string>
     <string name="ask_app_failed">No se pudo abrir %1$s</string>
-    <string name="ask_source">Datos: TMDB · Disponibilidad: JustWatch</string>
+    <string name="ask_source">Disponibilidad: JustWatch</string>
     <string name="ask_tmdb_bad_key">TMDB no aceptó su clave, así que la plataforma puede no ser correcta. Revísala en Ajustes de HeynerTV.</string>
     <string name="ask_tmdb_down">No se pudo consultar el catálogo: la plataforma puede no ser correcta.</string>
     <string name="settings_tmdb_key">Clave de TMDB (catálogos)…</string>

@@ -1,7 +1,7 @@
 # HeynerTV
 
 Launcher propio para **Chromecast con Google TV** (Android 14, 2 GB de RAM).
-Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.3.0**.
+Paquete: `dev.heyner.tvhome` (nombre de trabajo: TvHome). Versión **1.4.0**.
 
 Qué hace:
 - Dock inferior translúcido con tus apps (mantener OK sobre una app → Mover / Ocultar / Info de la app).
@@ -14,6 +14,14 @@ Qué hace:
 - Ajustes de HeynerTV: tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, tipo de letra (Lexend de fábrica; también Outfit, Nunito, Figtree, Atkinson Hyperlegible Next o la del sistema), reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj, fondo (foto, color de la app o negro), cada cuánto cambia la foto y su intensidad, mostrar "Seguir viendo", recomendaciones y qué apps aparecen en "Seguir viendo", qué hace mantener Home y la voz de Claude (14 voces femeninas; al cambiar suena una muestra). OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica. "Exportar copia" e "Importar copia" guardan y restauran orden, ocultas y ajustes (ver [Copia de seguridad](#copia-de-seguridad)).
 - El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home hace lo que elijas en Ajustes (por defecto, abre los Ajustes del sistema).
 - **Preguntar a Claude** (icono de micrófono o botón de micrófono del control): preguntas por voz y responde hablando, en un popup sobre lo que estés viendo; si habla de títulos, salen con póster, plataforma y un acceso a la app (ver [Preguntar a Claude](#preguntar-a-claude)).
+
+### Novedades de 1.4.0
+
+- Preguntar a Claude por voz, desde el icono de micrófono o el botón del control, en un popup sobre lo que estés viendo.
+- Responde hablando, con la voz de la TV o con una de 14 voces de Google Cloud (opcional).
+- Los títulos salen con póster, plataforma y un acceso a la app, con datos de TMDB y JustWatch.
+- Recuerda las últimas preguntas durante unos minutos.
+- Las claves de cada servicio se guardan cifradas solo en la TV.
 
 ### Novedades de 1.3.0
 
@@ -52,7 +60,7 @@ Requisitos: JDK 17+ (`JAVA_HOME`), Android SDK con `platforms;android-37.2`. Gra
 ```bash
 ./gradlew test assembleRelease
 ```
-APK: `dist/tvhome-<versión>.apk` (lo crea `assembleRelease`; ~1,8 MB, R8).
+APK: `dist/tvhome-<versión>.apk` (lo crea `assembleRelease`; ~2 MB, R8).
 
 **Firma:** la release se firma con el keystore propio de `~/.android/tvhome-release.jks`, cuyos datos lee Gradle de `~/.android/tvhome-release.properties` (ambos fuera del repositorio; se crean una vez con `scripts\new-keystore.ps1`). Si ese archivo no existe, Gradle avisa y firma con la clave debug. **Guarda una copia de los dos archivos:** sin ellos, actualizar obliga a desinstalar.
 

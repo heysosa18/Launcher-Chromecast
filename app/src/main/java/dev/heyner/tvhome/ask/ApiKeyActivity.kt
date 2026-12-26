@@ -10,6 +10,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import dev.heyner.tvhome.R
@@ -61,7 +62,14 @@ class ApiKeyActivity : Activity() {
                 addView(save)
                 addView(delete)
                 addView(status)
-                if (kind == KeyKind.TMDB) addView(label(12f, getString(R.string.tmdb_credits)))
+                if (kind == KeyKind.TMDB) {
+                    val logo = ImageView(context).apply {
+                        setImageResource(R.drawable.logo_tmdb)
+                        contentDescription = "TMDB"
+                    }
+                    addView(logo, LinearLayout.LayoutParams(dp(92), dp(12)).apply { topMargin = dp(8) })
+                    addView(label(12f, getString(R.string.tmdb_credits)))
+                }
             },
         )
         input.requestFocus()
