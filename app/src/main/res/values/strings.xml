@@ -60,6 +60,7 @@
     <string name="ask_listening">Te escucho…</string>
     <string name="ask_thinking">Pensando…</string>
     <string name="ask_again">Preguntar otra vez</string>
+    <string name="ask_new_thread">Nueva conversación</string>
     <string name="ask_enter_key">Poner la API key</string>
     <string name="ask_needs_key">Falta tu API key de Claude. Se guarda cifrada solo en esta TV.</string>
     <string name="ask_not_heard">No se oyó la pregunta. Inténtalo otra vez.</string>

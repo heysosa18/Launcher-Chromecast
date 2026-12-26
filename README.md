@@ -83,7 +83,7 @@ Necesita una API key de Claude (de pago por uso) y, para saber dónde se ve cada
 
 Para abrirlo con el botón de micrófono del control: `scripts\use-claude-mic.ps1`. HeynerTV pasa a ser el asistente de la TV y ese botón deja de abrir el Asistente de Google; se deshace con `scripts\use-claude-mic.ps1 -Undo`.
 
-La voz la transcribe el reconocimiento de la TV (Google); el texto de la pregunta va a Anthropic y los títulos buscados, a TMDB. Con la voz de Google Cloud, el texto de la respuesta va a Google. HeynerTV no guarda preguntas ni respuestas.
+La voz la transcribe el reconocimiento de la TV (Google); el texto de la pregunta va a Anthropic y los títulos buscados, a TMDB. Con la voz de Google Cloud, el texto de la respuesta va a Google. Claude recuerda las últimas 5 preguntas hasta 10 minutos después de la última respuesta, o hasta pulsar «Nueva conversación»; ese hilo se reenvía a Anthropic con cada pregunta y solo está en la memoria de la TV: HeynerTV no lo guarda en disco.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Datos de disponibilidad: JustWatch.
 

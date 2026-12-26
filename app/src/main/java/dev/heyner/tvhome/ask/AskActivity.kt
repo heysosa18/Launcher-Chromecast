@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -50,7 +51,7 @@ sealed interface AskState {
  * "Preguntar a Claude": popup sobre lo que haya en pantalla. Escucha, consulta y responde en texto
  * y en voz alta. Se abre desde la barra superior o con el botón de micrófono del control, si
  * HeynerTV es el asistente de la TV (scripts/use-claude-mic.ps1); otra pulsación pregunta de nuevo.
- * Ni la pregunta ni la respuesta se guardan.
+ * El hilo ([Conversation]) vive solo en memoria: nada se guarda en disco.
  */
 class AskActivity : ComponentActivity() {
     private var state by mutableStateOf<AskState>(AskState.Listening())
@@ -96,6 +97,10 @@ class AskActivity : ComponentActivity() {
                     level = { level },
                     hasCatalog = hasCatalog,
                     onAsk = ::listen,
+                    onNewThread = {
+                        thread.clear()
+                        listen()
+                    },
                     onEnterKey = {
                         childOpen = true
                         startActivity(ApiKeyActivity.intent(this, it))
@@ -202,9 +207,10 @@ class AskActivity : ComponentActivity() {
         asking = lifecycleScope.launch {
             val lookup = lookup()
             val system = systemPrompt(LocalDate.now().toString(), Locale.getDefault().displayCountry, lookup != null)
-            val result = client.ask(key, question, system, lookup) { state = AskState.Thinking(question, searching = true) }
+            val result = client.ask(key, question, system, lookup, thread.recent()) { state = AskState.Thinking(question, searching = true) }
             state = when (result) {
                 is AskResult.Answer -> {
+                    thread.add(Exchange(question, result.text, result.titles))
                     output.speak(result.text, SettingsStore(this@AskActivity).settings.first().claudeVoice.label)
                     AskState.Answered(question, result.text, result.titles, noticeFor(result.catalogError))
                 }
@@ -234,5 +240,8 @@ class AskActivity : ComponentActivity() {
 
     private companion object {
         val client by lazy { ClaudeClient() }
+
+        /** Fuera de la pantalla: el hilo sigue al cerrar y volver a abrir el popup. */
+        val thread = Conversation(SystemClock::elapsedRealtime)
     }
 }

@@ -84,6 +84,7 @@ fun AskPopup(
     level: () -> Float,
     hasCatalog: Boolean,
     onAsk: () -> Unit,
+    onNewThread: () -> Unit,
     onEnterKey: (KeyKind) -> Unit,
     onOpenApp: (WatchApp) -> Unit,
 ) {
@@ -112,7 +113,7 @@ fun AskPopup(
                     Question(state.question)
                     StatusRow(stringResource(if (state.searching) R.string.ask_searching else R.string.ask_thinking), true, null)
                 }
-                else -> Reply(state, titles, hasCatalog, onAsk, onEnterKey, onOpenApp)
+                else -> Reply(state, titles, hasCatalog, onAsk, onNewThread, onEnterKey, onOpenApp)
             }
         }
     }
@@ -181,6 +182,7 @@ private fun Reply(
     titles: List<FoundTitle>,
     hasCatalog: Boolean,
     onAsk: () -> Unit,
+    onNewThread: () -> Unit,
     onEnterKey: (KeyKind) -> Unit,
     onOpenApp: (WatchApp) -> Unit,
 ) {
@@ -211,6 +213,7 @@ private fun Reply(
             mic = !needsKey,
             modifier = Modifier.focusRequester(main),
         ) { if (needsKey) onEnterKey(KeyKind.CLAUDE) else onAsk() }
+        if (state is AskState.Answered) PillButton(stringResource(R.string.ask_new_thread), onClick = onNewThread)
         if (state is AskState.Problem && state.message == R.string.ask_bad_key) {
             PillButton(stringResource(R.string.ask_enter_key)) { onEnterKey(KeyKind.CLAUDE) }
         }

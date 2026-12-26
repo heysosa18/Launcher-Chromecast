@@ -57,6 +57,7 @@ fun systemPrompt(today: String, country: String, catalog: Boolean): String {
         Respondes preguntas hechas por voz desde un televisor. Muchas son sobre películas y series: qué ver, de qué trata algo o dónde está.
         La respuesta se muestra y además se lee en voz alta: responde en español, con frases naturales al oído, sin Markdown, listas, emojis ni símbolos.
         La pregunta viene de un reconocimiento de voz y puede traer palabras mal transcritas: interpreta lo más probable.
+        Si la pregunta sigue la conversación anterior, responde en ese contexto; si cambia de tema, no lo mezcles.
         $availability
         Fecha de hoy: $today. País: $country.
     """.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
@@ -147,22 +148,42 @@ private fun errorFor(status: Int, error: JSONObject?): AskError = when {
     else -> AskError.OTHER
 }
 
+private fun textBlock(text: String) = type("text").put("text", text)
+
+/** El hilo anterior y la pregunta nueva, con los datos de los títulos ya mostrados ([known]). */
+private fun conversation(history: List<Exchange>, question: String, known: Collection<FoundTitle>, structured: Boolean): JSONArray {
+    val messages = JSONArray()
+    for (turn in history) {
+        val answer = if (structured) {
+            JSONObject().put("answer", turn.answer).put("ids", JSONArray(turn.titles.map { it.id })).toString()
+        } else {
+            turn.answer
+        }
+        messages.put(userMessage(turn.question)).put(JSONObject().put("role", "assistant").put("content", answer))
+    }
+    if (known.isEmpty()) return messages.put(userMessage(question))
+    val shown = textBlock("Datos del catálogo de los títulos ya mostrados: ${toolContent(known.toList())}")
+    return messages.put(userMessage(JSONArray().put(shown).put(textBlock(question))))
+}
+
 /** Respuesta HTTP de la API. */
 class ApiReply(val status: Int, val body: String)
 
 /**
- * Una pregunta, una respuesta. Con [lookup], Claude puede consultar catálogos antes de contestar:
+ * Una pregunta, una respuesta, siguiendo el hilo de [history]. Con [lookup], Claude puede consultar catálogos antes de contestar:
  * se le devuelven los títulos y se repite, hasta [MAX_ROUNDS] peticiones. [send] hace cada petición.
  */
 suspend fun askClaude(
     question: String,
     system: String,
     lookup: TitleLookup?,
+    history: List<Exchange> = emptyList(),
     onLookup: () -> Unit = {},
     send: suspend (String) -> ApiReply,
 ): AskResult {
-    val messages = JSONArray().put(userMessage(question))
     val known = LinkedHashMap<String, FoundTitle>()
+    if (lookup != null) history.flatMap { it.titles }.associateByTo(known) { it.id }
+    val messages = conversation(history, question, known.values, structured = lookup != null)
     var catalogError: CatalogException? = null
     for (round in 1..MAX_ROUNDS) {
         val reply = send(requestBody(messages, system, lookup != null, lastRound = round == MAX_ROUNDS))
@@ -220,9 +241,16 @@ class ClaudeClient {
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    suspend fun ask(apiKey: String, question: String, system: String, lookup: TitleLookup?, onLookup: () -> Unit): AskResult =
+    suspend fun ask(
+        apiKey: String,
+        question: String,
+        system: String,
+        lookup: TitleLookup?,
+        history: List<Exchange>,
+        onLookup: () -> Unit,
+    ): AskResult =
         try {
-            askClaude(question, system, lookup, onLookup) { body -> post(apiKey, body) }
+            askClaude(question, system, lookup, history, onLookup) { body -> post(apiKey, body) }
         } catch (e: IOException) {
             AskResult.Failed(AskError.NETWORK)
         }
