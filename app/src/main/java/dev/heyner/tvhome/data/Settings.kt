@@ -67,6 +67,24 @@ enum class AppFont(override val key: String, val label: String) : Keyed {
     ATKINSON("atkinson", "Atkinson"),
 }
 
+/** Voces femeninas de Chirp 3 HD para las respuestas de Claude. [label] es también su nombre en la API. */
+enum class ClaudeVoice(override val key: String, val label: String) : Keyed {
+    AOEDE("aoede", "Aoede"),
+    ACHERNAR("achernar", "Achernar"),
+    AUTONOE("autonoe", "Autonoe"),
+    CALLIRRHOE("callirrhoe", "Callirrhoe"),
+    DESPINA("despina", "Despina"),
+    ERINOME("erinome", "Erinome"),
+    GACRUX("gacrux", "Gacrux"),
+    KORE("kore", "Kore"),
+    LAOMEDEIA("laomedeia", "Laomedeia"),
+    LEDA("leda", "Leda"),
+    PULCHERRIMA("pulcherrima", "Pulcherrima"),
+    SULAFAT("sulafat", "Sulafat"),
+    VINDEMIATRIX("vindemiatrix", "Vindemiatrix"),
+    ZEPHYR("zephyr", "Zephyr"),
+}
+
 data class HomeSettings(
     val dockSize: DockSize = DockSize.SMALL,
     val posterHeight: PosterHeight = PosterHeight.MINI,
@@ -83,6 +101,7 @@ data class HomeSettings(
     val font: AppFont = AppFont.LEXEND,
     val showAppName: Boolean = false,
     val showDate: Boolean = true,
+    val claudeVoice: ClaudeVoice = ClaudeVoice.AOEDE,
 ) {
     fun toMap(): Map<String, String> = mapOf(
         K_DOCK to dockSize.key,
@@ -99,6 +118,7 @@ data class HomeSettings(
         K_FONT to font.key,
         K_APP_NAME to showAppName.toString(),
         K_DATE to showDate.toString(),
+        K_VOICE to claudeVoice.key,
     )
 
     companion object {
@@ -116,6 +136,7 @@ data class HomeSettings(
         private const val K_FONT = "font"
         private const val K_APP_NAME = "show_app_name"
         private const val K_DATE = "show_date"
+        private const val K_VOICE = "claude_voice"
 
         /** Lectura tolerante: clave ausente, valor desconocido o corrupto → valor por defecto de ese campo. */
         fun fromMap(raw: Map<String, String>): HomeSettings {
@@ -135,6 +156,7 @@ data class HomeSettings(
                 font = raw[K_FONT].toEnum(d.font),
                 showAppName = raw[K_APP_NAME].toBool(d.showAppName),
                 showDate = raw[K_DATE].toBool(d.showDate),
+                claudeVoice = raw[K_VOICE].toEnum(d.claudeVoice),
             )
         }
 

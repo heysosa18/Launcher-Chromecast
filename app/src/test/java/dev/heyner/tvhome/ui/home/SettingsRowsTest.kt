@@ -22,6 +22,7 @@ class SettingsRowsTest {
             listOf(
                 "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Fondo", "Cambiar foto", "Intensidad del fondo",
                 "Nombre de la app", "Reloj", "Fecha", "Seguir viendo", "Solo lo visto en esta TV", "Recomendaciones", "Mantener HOME",
+                "Voz de Claude",
             ),
             SettingRow.entries.map { it.label },
         )
@@ -69,7 +70,7 @@ class SettingsRowsTest {
         for (row in SettingRow.entries) {
             val labels = mutableListOf<String>()
             var s = d
-            repeat(7) { labels += valueLabel(s, row); s = cycle(s, row, +1) }
+            repeat(15) { labels += valueLabel(s, row); s = cycle(s, row, +1) }
             val distinct = labels.distinct()
             assertTrue(distinct.all { it.isNotBlank() })
             // Tras recorrer todas las opciones se vuelve al inicio, sin repetir textos por el camino.

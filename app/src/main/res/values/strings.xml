@@ -91,6 +91,9 @@
     <string name="settings_voice_key">Clave de voz de Google…</string>
     <string name="voice_key_title">Clave de voz de Google</string>
     <string name="voice_key_help">Da una voz más natural a las respuestas. Se crea en Google Cloud con la API Text-to-Speech activada. HeynerTV deja de usarla antes de pasar el cupo gratis del mes y sigue con la voz de la TV.</string>
+    <string name="voice_sample">Hola, soy Claude. ¿Qué te gustaría ver hoy?</string>
+    <string name="voice_sample_no_key">Para oír las voces, pon primero la clave de voz de Google.</string>
+    <string name="voice_sample_failed">No se pudo reproducir la muestra de voz.</string>
     <string name="voice_key_hint">AIza…</string>
     <string name="voice_key_invalid">Eso no parece una clave de Google Cloud.</string>
     <string name="ask_voice_rejected">Google no aceptó la clave de voz (código %1$d). Se usa la voz de la TV.</string>

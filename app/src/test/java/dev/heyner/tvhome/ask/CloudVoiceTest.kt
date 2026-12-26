@@ -11,10 +11,10 @@ import org.junit.Test
 class CloudVoiceTest {
     @Test
     fun peticionConVozDelIdioma() {
-        val json = JSONObject(voiceRequest("Hola \"mundo\"", voiceLanguage(Locale("es", "CO"))))
+        val json = JSONObject(voiceRequest("Hola \"mundo\"", voiceLanguage(Locale("es", "CO")), "Kore"))
         assertEquals("Hola \"mundo\"", json.getJSONObject("input").getString("text"))
         assertEquals("es-US", json.getJSONObject("voice").getString("languageCode"))
-        assertEquals("es-US-Chirp3-HD-Aoede", json.getJSONObject("voice").getString("name"))
+        assertEquals("es-US-Chirp3-HD-Kore", json.getJSONObject("voice").getString("name"))
         assertEquals("es-ES", voiceLanguage(Locale("es", "ES")))
     }
 

@@ -26,6 +26,7 @@ import dev.heyner.tvhome.ui.theme.TvHomeTheme
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -204,7 +205,7 @@ class AskActivity : ComponentActivity() {
             val result = client.ask(key, question, system, lookup) { state = AskState.Thinking(question, searching = true) }
             state = when (result) {
                 is AskResult.Answer -> {
-                    output.speak(result.text)
+                    output.speak(result.text, SettingsStore(this@AskActivity).settings.first().claudeVoice.label)
                     AskState.Answered(question, result.text, result.titles, noticeFor(result.catalogError))
                 }
                 is AskResult.Failed -> AskState.Problem(

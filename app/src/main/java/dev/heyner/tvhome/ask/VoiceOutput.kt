@@ -60,11 +60,17 @@ class VoiceOutput(
         waiting = null
     }
 
-    fun speak(text: String) {
+    /** Lee [text] con [voice] de Google o, si no se puede, con la voz de la TV. */
+    fun speak(text: String, voice: String) = say(text, voice) { speakWithTv(text) }
+
+    /** Muestra de [voice]. Si no se puede, avisa: la voz de la TV confundiría. */
+    fun sample(text: String, voice: String, onFailed: () -> Unit) = say(text, voice, onFailed)
+
+    private fun say(text: String, voice: String, onFailed: () -> Unit) {
         stop()
         loading = scope.launch {
             val mp3 = try {
-                cloud.synthesize(text)
+                cloud.synthesize(text, voice)
             } catch (e: VoiceException) {
                 Log.w(TAG, "Google respondió ${e.status}")
                 onCloudRejected(e.status)
@@ -73,11 +79,11 @@ class VoiceOutput(
                 Log.w(TAG, "Voz de Google: ${e.javaClass.simpleName}")
                 null
             }
-            if (mp3 == null) speakWithTv(text) else play(mp3, text)
+            if (mp3 == null) onFailed() else play(mp3, onFailed)
         }
     }
 
-    private fun play(mp3: ByteArray, text: String) {
+    private fun play(mp3: ByteArray, onFailed: () -> Unit) {
         val created = MediaPlayer()
         player = created
         created.setOnPreparedListener { if (player === it) it.start() }
@@ -86,7 +92,7 @@ class VoiceOutput(
             Log.w(TAG, "No se pudo reproducir: $what")
             if (player === failed) {
                 releasePlayer()
-                speakWithTv(text)
+                onFailed()
             }
             true
         }
@@ -96,7 +102,7 @@ class VoiceOutput(
             created.prepareAsync()
         } catch (e: IOException) {
             releasePlayer()
-            speakWithTv(text)
+            onFailed()
         }
     }
 

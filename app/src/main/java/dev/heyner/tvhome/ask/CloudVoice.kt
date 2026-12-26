@@ -30,9 +30,9 @@ fun addUsage(usage: VoiceUsage, month: String, chars: Int): VoiceUsage? {
 /** Chirp 3 HD solo tiene español de España y de Estados Unidos (acento latino). */
 fun voiceLanguage(locale: Locale): String = if (locale.country == "ES") "es-ES" else "es-US"
 
-fun voiceRequest(text: String, language: String): String = JSONObject()
+fun voiceRequest(text: String, language: String, voice: String): String = JSONObject()
     .put("input", JSONObject().put("text", text))
-    .put("voice", JSONObject().put("languageCode", language).put("name", "$language-Chirp3-HD-Aoede"))
+    .put("voice", JSONObject().put("languageCode", language).put("name", "$language-Chirp3-HD-$voice"))
     .put("audioConfig", JSONObject().put("audioEncoding", "MP3"))
     .toString()
 
@@ -52,13 +52,13 @@ class CloudVoice(context: Context) {
     private val usage = context.applicationContext.getSharedPreferences("voice_usage", Context.MODE_PRIVATE)
 
     /** MP3 de [text]; null si no hay clave o se llegó al tope del mes. */
-    suspend fun synthesize(text: String): ByteArray? = runInterruptible(Dispatchers.IO) {
+    suspend fun synthesize(text: String, voice: String): ByteArray? = runInterruptible(Dispatchers.IO) {
         val key = keys.read() ?: return@runInterruptible null
         if (!count(text.length)) return@runInterruptible null
         val request = Request.Builder()
             .url("https://texttospeech.googleapis.com/v1/text:synthesize")
             .header("X-Goog-Api-Key", key)
-            .post(voiceRequest(text, voiceLanguage(Locale.getDefault())).toRequestBody("application/json".toMediaType()))
+            .post(voiceRequest(text, voiceLanguage(Locale.getDefault()), voice).toRequestBody("application/json".toMediaType()))
             .build()
         http.newCall(request).execute().use {
             if (!it.isSuccessful) throw VoiceException(it.code)

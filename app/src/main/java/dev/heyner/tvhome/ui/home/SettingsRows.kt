@@ -34,6 +34,7 @@ enum class SettingRow(val label: String, val section: SettingSection) {
     CONTINUE_LOCAL("Solo lo visto en esta TV", SettingSection.CONTENT),
     SHOW_RECOMMENDATIONS("Recomendaciones", SettingSection.CONTENT),
     HOME_LONG_PRESS("Mantener HOME", SettingSection.CONTROL),
+    CLAUDE_VOICE("Voz de Claude", SettingSection.CONTROL),
 }
 
 /** Valor siguiente ([delta] = +1) o anterior (-1) de [row], dando la vuelta en los extremos. */
@@ -52,6 +53,7 @@ fun cycle(s: HomeSettings, row: SettingRow, delta: Int): HomeSettings = when (ro
     SettingRow.CONTINUE_LOCAL -> s.copy(continueLocalOnly = !s.continueLocalOnly)
     SettingRow.SHOW_RECOMMENDATIONS -> s.copy(showRecommendations = !s.showRecommendations)
     SettingRow.HOME_LONG_PRESS -> s.copy(homeLongPress = s.homeLongPress.step(delta))
+    SettingRow.CLAUDE_VOICE -> s.copy(claudeVoice = s.claudeVoice.step(delta))
 }
 
 /** Texto del valor actual de [row]. */
@@ -105,6 +107,7 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
         HomeLongPressAction.APP_SETTINGS -> "Ajustes de HeynerTV"
         HomeLongPressAction.NOTHING -> "Nada"
     }
+    SettingRow.CLAUDE_VOICE -> s.claudeVoice.label
 }
 
 /** Filas que se muestran atenuadas porque dependen de otro ajuste. */
