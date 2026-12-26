@@ -26,6 +26,8 @@ object DockSpec {
     val Height = 90.dp + VerticalPadding * 2
     val CornerRadius = 28.dp
     val Fill = Color.White.copy(alpha = 0.12f)
+    /** Relleno sobre una foto: el blanco se pierde en las zonas claras. */
+    val PhotoFill = Color(0xA6101216)
     val BorderColor = Color.White.copy(alpha = 0.22f)
     val BorderWidth = 1.dp
 }
@@ -40,6 +42,7 @@ private val DockShape = RoundedCornerShape(DockSpec.CornerRadius)
 fun Dock(
     modifier: Modifier = Modifier,
     cardHeight: Dp = 90.dp,
+    fill: Color = DockSpec.Fill,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -48,7 +51,7 @@ fun Dock(
             .padding(horizontal = DockSpec.SideMargin)
             .height(cardHeight + DockSpec.VerticalPadding * 2)
             .clip(DockShape)
-            .background(DockSpec.Fill)
+            .background(fill)
             .border(DockSpec.BorderWidth, DockSpec.BorderColor, DockShape),
         contentAlignment = Alignment.CenterStart,
         content = content,

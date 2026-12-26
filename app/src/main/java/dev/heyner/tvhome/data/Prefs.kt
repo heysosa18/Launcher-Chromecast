@@ -1,6 +1,7 @@
 package dev.heyner.tvhome.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -10,7 +11,7 @@ import kotlinx.coroutines.flow.map
 
 private val Context.appsStore by preferencesDataStore(name = "apps", corruptionHandler = resetOnCorruption)
 
-/** Orden y apps ocultas de la fila, guardados con DataStore Preferences. */
+/** Orden y apps ocultas de la fila, y lo quitado de "Seguir viendo", guardados con DataStore Preferences. */
 class Prefs(context: Context) {
     private val store = context.applicationContext.appsStore
 
@@ -34,9 +35,24 @@ class Prefs(context: Context) {
         }
     }
 
+    val resume: Flow<ResumePrefs> = store.data.map(::readResume)
+
+    suspend fun updateResume(transform: (ResumePrefs) -> ResumePrefs) {
+        store.edit { p ->
+            val next = transform(readResume(p))
+            p[RESUME_BLOCKED] = next.blocked
+            p[RESUME_DISMISSED] = encodeDismissed(next.dismissed)
+        }
+    }
+
+    private fun readResume(p: Preferences) =
+        ResumePrefs(p[RESUME_BLOCKED].orEmpty(), decodeDismissed(p[RESUME_DISMISSED].orEmpty()))
+
     private companion object {
         val ORDER = stringPreferencesKey("order")
         val HIDDEN = stringSetPreferencesKey("hidden")
+        val RESUME_BLOCKED = stringSetPreferencesKey("resume_blocked")
+        val RESUME_DISMISSED = stringSetPreferencesKey("resume_dismissed")
         const val SEP = ","
     }
 }

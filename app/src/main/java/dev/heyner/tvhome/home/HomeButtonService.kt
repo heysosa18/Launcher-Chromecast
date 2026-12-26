@@ -2,6 +2,7 @@ package dev.heyner.tvhome.home
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -45,6 +46,7 @@ class HomeButtonService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        connected = this
         scope.launch {
             SettingsStore(this@HomeButtonService).settings
                 .map { it.homeLongPress }
@@ -104,6 +106,7 @@ class HomeButtonService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        if (connected === this) connected = null
         handler.removeCallbacks(longPressTimeout)
         scope.cancel()
         super.onDestroy()
@@ -121,6 +124,16 @@ class HomeButtonService : AccessibilityService() {
     }
 
     companion object {
+        /** El servicio activo (mismo proceso y hilo principal que la app); null si está apagado. */
+        private var connected: HomeButtonService? = null
+
+        /** Suspender necesita Android 9 o posterior. */
+        val canSuspend: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+
+        /** Apaga la pantalla como el botón de encendido. false si el servicio no está activo. */
+        fun suspendDevice(): Boolean = canSuspend &&
+            connected?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
+
         const val TAG = "TvHomeHome"
         const val ACTION_HOME = "dev.heyner.tvhome.HOME"
         const val ACTION_OPEN_SETTINGS = "dev.heyner.tvhome.OPEN_SETTINGS"

@@ -25,6 +25,10 @@ import dev.heyner.tvhome.data.Prefs
 import dev.heyner.tvhome.data.HomeSettings
 import dev.heyner.tvhome.data.NetworkState
 import dev.heyner.tvhome.data.SettingsStore
+import dev.heyner.tvhome.data.continueWatching
+import dev.heyner.tvhome.data.dismiss
+import dev.heyner.tvhome.data.setBlocked
+import dev.heyner.tvhome.data.gridApps
 import dev.heyner.tvhome.data.hideApp
 import dev.heyner.tvhome.data.moveApp
 import dev.heyner.tvhome.data.orderApps
@@ -38,6 +42,7 @@ import dev.heyner.tvhome.ui.backdrop.BackdropRepository
 import dev.heyner.tvhome.ui.backdrop.BackdropRequest
 import dev.heyner.tvhome.ui.backdrop.BackdropState
 import dev.heyner.tvhome.ui.backdrop.BackdropStyle
+import dev.heyner.tvhome.ui.backdrop.PhotoBackdrop
 import dev.heyner.tvhome.ui.backdrop.backdropStates
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -77,6 +82,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Todas las apps con ícono de TV (null = aún no cargadas). */
     private val installed = MutableStateFlow<List<AppEntry>?>(null)
 
+    private val mobileApps = MutableStateFlow<List<AppEntry>>(emptyList())
+
+    /** Todas las apps instaladas, para la parrilla. */
+    val gridApps: StateFlow<List<AppEntry>> =
+        combine(installed.filterNotNull(), mobileApps) { tv, mobile -> gridApps(tv, mobile) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     /** Preferencias ya ajustadas a lo instalado ahora. */
     private val appPrefs: StateFlow<AppPrefs?> =
         combine(installed.filterNotNull(), prefs.apps) { inst, p -> reconcile(p, inst.map { it.packageName }) }
@@ -107,10 +119,31 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val shelf: StateFlow<ShelfState> = shelfStates(
         focus.focusedPackage,
         combine(tvContent.content, settingsStore.settings) { r, s ->
-            filterSections(r, s.showContinueWatching, s.showRecommendations)
+            filterSections(r, s.showRecommendations)
         },
     )
         .stateIn(viewModelScope, SharingStarted.Eagerly, ShelfState.Loading)
+
+    /** "Seguir viendo" de todas las apps visibles, para la fila de abajo; vacía si está apagada. */
+    val resume: StateFlow<List<ContentItem>> =
+        combine(tvContent.content, _apps, settingsStore.settings, prefs.resume) { r, apps, s, p ->
+            if (s.showContinueWatching) resumeItems(r, apps.map { it.packageName }, p) else emptyList()
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Apps del dock para el diálogo "Apps en Seguir viendo". */
+    val resumeApps: StateFlow<List<AppToggle>> =
+        combine(_apps, prefs.resume) { apps, p -> apps.map { AppToggle(it, visible = it.packageName !in p.blocked) } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Quita un título de "Seguir viendo" hasta que se vea de nuevo. */
+    fun dismissResume(item: ContentItem) {
+        val published = continueWatching(tvContent.content.value)
+        viewModelScope.launch { prefs.updateResume { dismiss(it, item, published) } }
+    }
+
+    fun setResumeVisible(pkg: String, visible: Boolean) {
+        viewModelScope.launch { prefs.updateResume { setBlocked(it, pkg, !visible) } }
+    }
 
     /** Banners e íconos del dock, compartidos con el fondo. */
     private val artCache = AppArtCache()
@@ -121,7 +154,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Imagen de [app] si ya está en caché, sin esperar. */
     fun peekArt(app: AppEntry): AppArt? = artCache.peek(app)
 
-    private val backdrops = BackdropRepository()
+    private val backdrops = BackdropRepository(PhotoBackdrop { externalFile(PhotoBackdrop.FILE) })
     private val _backdrop = MutableStateFlow<BackdropState>(BackdropState.Default)
 
     /** Fondo de la app enfocada, con debounce de 400 ms; un cambio de foco cancela la generación. */
@@ -247,6 +280,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             installed.value = inst
             // Guarda el resultado de ajustar (primera ejecución, apps nuevas o desinstaladas).
             updatePrefs { it }
+            mobileApps.value = repo.loadMobile()
         }
     }
 
@@ -272,13 +306,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Archivo de la copia; null si el almacenamiento externo no está disponible. */
-    private fun backupFile(): File? =
-        getApplication<Application>().getExternalFilesDir(null)?.let { File(it, BACKUP_FILE) }
+    private fun backupFile(): File? = externalFile(BACKUP_FILE)
+
+    private fun externalFile(name: String): File? =
+        getApplication<Application>().getExternalFilesDir(null)?.let { File(it, name) }
 
     /** Guarda el orden y los ajustes en [backupFile]. Devuelve la ruta, o null si falla. */
     suspend fun exportBackup(): String? {
         val apps = appPrefs.filterNotNull().first()
-        val text = encodeBackup(Backup(apps, settingsStore.settings.first()))
+        val text = encodeBackup(Backup(apps, settingsStore.settings.first(), prefs.resume.first().blocked))
         return withContext(Dispatchers.IO) {
             runCatching { backupFile()?.apply { writeText(text) }?.absolutePath }
                 .onFailure { Log.w(TAG, "No se pudo exportar la copia", it) }
@@ -299,12 +335,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val restored = restoredPrefs(backup.apps, pkgs) ?: return ImportResult.INVALID
         prefs.update { restored }
         settingsStore.update { backup.settings }
+        backup.resumeBlocked?.let { blocked -> prefs.updateResume { it.copy(blocked = blocked) } }
         return ImportResult.OK
     }
 
     fun onAppFocused(packageName: String) = focus.onDockFocused(packageName)
 
     fun onShelfItemFocused(item: ContentItem) = focus.onShelfFocused(item)
+
+    fun onResumeFocused() = focus.onResumeFocused()
+
+    fun onAppsCardFocused() = focus.onAppsCardFocused()
 
     fun onSettingsFocused() = focus.onSettingsFocused()
 

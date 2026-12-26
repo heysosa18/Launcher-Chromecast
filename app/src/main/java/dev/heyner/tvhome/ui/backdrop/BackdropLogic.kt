@@ -80,7 +80,8 @@ data class BackdropRequest(val packageName: String, val style: BackdropStyle)
 
 /** Colores del degradado vertical (arriba, 55 %, abajo). */
 fun gradientStops(color: Int, mode: BackdropMode, intensity: BackdropIntensity): IntArray = when (mode) {
-    BackdropMode.APP_COLOR -> intArrayOf(
+    // "Foto" llega aquí solo si no hay foto: color de la app.
+    BackdropMode.APP_COLOR, BackdropMode.PHOTO -> intArrayOf(
         legibleBackdrop(darken(color, intensity.topFactor)),
         legibleBackdrop(darken(color, intensity.midFactor)),
         NEAR_BLACK_ARGB,
@@ -91,7 +92,7 @@ fun gradientStops(color: Int, mode: BackdropMode, intensity: BackdropIntensity):
 /** Clave de caché: en "Negro fijo" todas las apps comparten el mismo fondo. */
 fun backdropKey(pkg: String, style: BackdropStyle): String = when (style.mode) {
     BackdropMode.BLACK -> "black"
-    BackdropMode.APP_COLOR -> "$pkg|${style.intensity.key}"
+    BackdropMode.APP_COLOR, BackdropMode.PHOTO -> "$pkg|${style.intensity.key}"
 }
 
 /**

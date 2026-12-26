@@ -60,6 +60,7 @@ fun buildAppContent(
                 ContentItem(
                     "wn:${r.id}", pkg, title, r.posterUri, intent, aspectFromCode(r.aspectCode),
                     progress = watchProgress(r.positionMillis, r.durationMillis),
+                    lastEngagementMillis = r.lastEngagementMillis,
                 )
             }
             .filter(::accept)

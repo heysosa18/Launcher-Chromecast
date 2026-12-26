@@ -20,7 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -36,12 +38,15 @@ import dev.heyner.tvhome.openSystemSettings
 import java.util.Calendar
 import kotlinx.coroutines.delay
 
+/** Zoom de fábrica de IconButton al enfocarlo. */
+private const val GEAR_SCALE = 1.1f
+
 /** Mínimo que llega a 4,5:1 sobre el fondo (ver [dev.heyner.tvhome.ui.backdrop.legibleBackdrop]). */
 private val BarText = Color.White.copy(alpha = 0.85f)
 
 /**
- * Barra superior: texto a la izquierda ([leftText], ver [topBarLeftText]), aviso si no hay
- * conexión ([online]), fecha ([showDate]), reloj y engranaje.
+ * Barra superior: engranaje, aviso si no hay conexión ([online]) y texto ([leftText], ver [topBarLeftText]) a la
+ * izquierda; fecha ([showDate]) y reloj a la derecha.
  * [settingsFocusRequester] permite llegar al engranaje con DPAD_UP.
  * [downTarget] es a dónde va el foco con DPAD_DOWN (la última app enfocada).
  * Pulsación corta del engranaje: Ajustes del sistema. Larga: [onSettingsLongClick] (menú del engranaje).
@@ -52,19 +57,37 @@ fun TopBar(
     downTarget: () -> FocusRequester,
     leftText: String?,
     leftStyle: TopBarTextStyle,
-    onSettingsLongClick: () -> Unit,
+    onSettingsLongClick: (MenuAnchor?) -> Unit,
     modifier: Modifier = Modifier,
     clockMode: ClockMode = ClockMode.SYSTEM,
     online: Boolean = true,
     showDate: Boolean = false,
 ) {
     val context = LocalContext.current
+    val holder = remember { AnchorHolder() }
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leftText != null) {
+        IconButton(
+            onClick = { openSystemSettings(context) },
+            onLongClick = { onSettingsLongClick(holder.anchor(GEAR_SCALE, 20.dp)) },
+            modifier = Modifier
+                .trackAnchor(holder)
+                .focusRequester(settingsFocusRequester)
+                .focusProperties { down = downTarget() },
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_settings),
+                contentDescription = stringResource(R.string.settings_title),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        if (!online) OfflineNotice()
+        if (leftText == null) {
+            Spacer(Modifier.weight(1f))
+        } else {
             Text(
                 text = leftText,
                 color = BarText,
@@ -78,25 +101,11 @@ fun TopBar(
                 modifier = Modifier.weight(1f),
             )
         }
-        if (!online) OfflineNotice()
         if (clockMode != ClockMode.HIDDEN || showDate) Clock(clockMode, showDate)
-        IconButton(
-            onClick = { openSystemSettings(context) },
-            onLongClick = onSettingsLongClick,
-            modifier = Modifier
-                .focusRequester(settingsFocusRequester)
-                .focusProperties { down = downTarget() },
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_settings),
-                contentDescription = stringResource(R.string.settings_title),
-                modifier = Modifier.size(24.dp),
-            )
-        }
     }
 }
 
-/** Aviso discreto de que no hay conexión, delante del reloj. */
+/** Aviso discreto de que no hay conexión, junto al engranaje. */
 @Composable
 private fun OfflineNotice() {
     val color = BarText
@@ -139,7 +148,7 @@ private fun Clock(mode: ClockMode, showDate: Boolean) {
             Text(text = now.date, color = BarText, fontSize = 16.sp, maxLines = 1)
         }
         now.time?.let {
-            Text(text = it, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(text = it, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
@@ -153,7 +162,6 @@ private fun currentClockText(context: Context, mode: ClockMode): ClockText {
         date = formatDate(
             now.get(Calendar.DAY_OF_WEEK),
             now.get(Calendar.DAY_OF_MONTH),
-            now.get(Calendar.MONTH),
         ),
         time = clockIs24(mode, DateFormat.is24HourFormat(context))?.let { is24 ->
             formatClock(now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), is24)

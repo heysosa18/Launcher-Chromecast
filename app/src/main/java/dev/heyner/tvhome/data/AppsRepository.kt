@@ -38,6 +38,13 @@ fun orderApps(installed: List<AppEntry>, prefs: AppPrefs): List<AppEntry> {
 fun bannerOverrideName(packageName: String): String =
     "banner_override_" + packageName.replace(Regex("[^A-Za-z0-9_]"), "_").lowercase()
 
+/** Parrilla: las apps de TV más las [mobile] que no tienen versión de TV, por nombre. */
+fun gridApps(tv: List<AppEntry>, mobile: List<AppEntry>): List<AppEntry> =
+    (tv + mobile)
+        .distinctBy { it.packageName }
+        .filter { it.packageName !in ALWAYS_EXCLUDED }
+        .sortedBy { it.label.lowercase() }
+
 class AppsRepository(context: Context) {
     private val appContext = context.applicationContext
     private val pm: PackageManager = appContext.packageManager
@@ -50,16 +57,21 @@ class AppsRepository(context: Context) {
     }
 
     /** Todas las apps con ícono de TV (sin TvHome ni TvProbe), ordenadas por nombre. */
-    suspend fun loadInstalled(): List<AppEntry> = withContext(Dispatchers.IO) { queryInstalled() }
+    suspend fun loadInstalled(): List<AppEntry> =
+        withContext(Dispatchers.IO) { query(Intent.CATEGORY_LEANBACK_LAUNCHER, pm::getLeanbackLaunchIntentForPackage) }
 
-    private fun queryInstalled(): List<AppEntry> {
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+    /** Las apps con ícono de teléfono (p. ej. instaladas a mano); incluye las que también son de TV. */
+    suspend fun loadMobile(): List<AppEntry> =
+        withContext(Dispatchers.IO) { query(Intent.CATEGORY_LAUNCHER, pm::getLaunchIntentForPackage) }
+
+    private fun query(category: String, launchIntent: (String) -> Intent?): List<AppEntry> {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(category)
         return pm.queryIntentActivities(intent, 0)
             .distinctBy { it.activityInfo.packageName }
             .filter { it.activityInfo.packageName !in ALWAYS_EXCLUDED }
             .map { ri ->
                 val ai = ri.activityInfo
-                val launch = pm.getLeanbackLaunchIntentForPackage(ai.packageName)
+                val launch = launchIntent(ai.packageName)
                 AppEntry(
                     packageName = ai.packageName,
                     label = ri.loadLabel(pm).toString(),

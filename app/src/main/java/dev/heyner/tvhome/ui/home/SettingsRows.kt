@@ -57,6 +57,7 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
         DockSize.LARGE -> "Grande"
     }
     SettingRow.POSTER_HEIGHT -> when (s.posterHeight) {
+        PosterHeight.MINI -> "Mínima"
         PosterHeight.SMALL -> "Baja"
         PosterHeight.NORMAL -> "Normal"
         PosterHeight.LARGE -> "Alta"
@@ -79,6 +80,7 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
     SettingRow.BACKDROP -> when (s.backdropMode) {
         BackdropMode.APP_COLOR -> "Color de la app"
         BackdropMode.BLACK -> "Negro"
+        BackdropMode.PHOTO -> "Foto"
     }
     SettingRow.BACKDROP_INTENSITY -> when (s.backdropIntensity) {
         BackdropIntensity.SOFT -> "Suave"
@@ -94,9 +96,9 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
     }
 }
 
-/** La intensidad no aplica con fondo negro: se muestra atenuada. */
+/** La intensidad solo aplica con el color de la app: en los demás fondos se muestra atenuada. */
 fun isEnabled(s: HomeSettings, row: SettingRow): Boolean =
-    !(row == SettingRow.BACKDROP_INTENSITY && s.backdropMode == BackdropMode.BLACK)
+    !(row == SettingRow.BACKDROP_INTENSITY && s.backdropMode != BackdropMode.APP_COLOR)
 
 private fun yesNo(b: Boolean) = if (b) "Sí" else "No"
 

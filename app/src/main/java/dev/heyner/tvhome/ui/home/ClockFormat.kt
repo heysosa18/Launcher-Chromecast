@@ -15,15 +15,10 @@ fun formatClock(hour24: Int, minute: Int, is24Hour: Boolean): String {
     return "$h12:$mm $suffix"
 }
 
-private val DAYS = arrayOf("dom", "lun", "mar", "mié", "jue", "vie", "sáb")
-private val MONTHS = arrayOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+private val DAYS = arrayOf("Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
 
-/**
- * Fecha corta en español: "lun 30 nov". [dayOfWeek] según [java.util.Calendar] (1 = domingo) y
- * [month] de 0 a 11.
- */
-fun formatDate(dayOfWeek: Int, dayOfMonth: Int, month: Int): String =
-    "${DAYS[dayOfWeek - 1]} $dayOfMonth ${MONTHS[month]}"
+/** Fecha corta en español: "Lunes 30". [dayOfWeek] según [java.util.Calendar] (1 = domingo). */
+fun formatDate(dayOfWeek: Int, dayOfMonth: Int): String = "${DAYS[dayOfWeek - 1]} $dayOfMonth"
 
 /** ¿Reloj en 24 h? Según el ajuste y el formato del sistema. null = reloj oculto. */
 fun clockIs24(mode: ClockMode, system24: Boolean): Boolean? = when (mode) {

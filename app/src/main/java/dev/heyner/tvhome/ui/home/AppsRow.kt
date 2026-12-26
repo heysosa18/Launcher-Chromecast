@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,7 +38,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
@@ -48,11 +54,14 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Text
+import androidx.compose.ui.res.stringResource
+import dev.heyner.tvhome.R
 import dev.heyner.tvhome.data.AppArt
 import dev.heyner.tvhome.data.model.AppEntry
 import dev.heyner.tvhome.ui.theme.TvHomeColors
 
-private val CardShape = RoundedCornerShape(14.dp)
+private val CARD_CORNER = 14.dp
+internal val CardShape = RoundedCornerShape(CARD_CORNER)
 
 /**
  * Relleno interno de la fila dentro del dock. Horizontal: deja sitio a la tarjeta enfocada
@@ -60,7 +69,7 @@ private val CardShape = RoundedCornerShape(14.dp)
  * Vertical: (122 - 90) / 2 = 16 dp, la tarjeta queda centrada.
  */
 private val RowPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
-private val CardBg = TvHomeColors.Surface
+internal val CardBg = TvHomeColors.Surface
 
 @Composable
 fun AppsRow(
@@ -69,9 +78,15 @@ fun AppsRow(
     artFor: @Composable (AppEntry) -> AppArt?,
     focusRequesterFor: (String) -> FocusRequester,
     upTarget: () -> FocusRequester,
+    /** A dónde va ABAJO (la fila "Seguir viendo"). */
+    downTarget: () -> FocusRequester,
+    /** Tarjeta "Apps" al final de la fila: abre la parrilla. */
+    appsCardFocus: FocusRequester,
+    onAppsCardFocused: () -> Unit,
+    onAppsCardClick: () -> Unit,
     onFocused: (AppEntry) -> Unit,
     onClick: (AppEntry) -> Unit,
-    onLongClick: (AppEntry) -> Unit,
+    onLongClick: (AppEntry, MenuAnchor?) -> Unit,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     movingPkg: String? = null,
@@ -90,20 +105,21 @@ fun AppsRow(
     ) {
         items(apps, key = { it.packageName }) { app ->
             val moving = app.packageName == movingPkg
+            val holder = remember { AnchorHolder() }
             MovableCard(moving = moving) {
                 AppCard(
                     app = app,
                     art = artFor(app),
                     onClick = { onClick(app) },
-                    onLongClick = { onLongClick(app) },
+                    onLongClick = { onLongClick(app, holder.anchor(focusedScale, CARD_CORNER)) },
                     cardSize = cardSize,
                     focusedScale = focusedScale,
                     modifier = Modifier
+                        .trackAnchor(holder)
                         .focusRequester(focusRequesterFor(app.packageName))
                         .focusProperties {
                             up = upTarget()
-                            // DER en la última app se queda ahí (antes saltaba al engranaje).
-                            if (app.packageName == apps.lastOrNull()?.packageName) right = FocusRequester.Cancel
+                            down = downTarget()
                             if (app.packageName == apps.firstOrNull()?.packageName) left = FocusRequester.Cancel
                         }
                         .onFocusChanged {
@@ -112,6 +128,70 @@ fun AppsRow(
                         .then(if (moving) Modifier.onPreviewKeyEvent(onMoveKey) else Modifier),
                 )
             }
+        }
+        item(key = APPS_CARD_KEY) {
+            AppsCard(
+                cardSize = cardSize,
+                focusedScale = focusedScale,
+                onClick = onAppsCardClick,
+                modifier = Modifier
+                    .focusRequester(appsCardFocus)
+                    .focusProperties {
+                        up = upTarget()
+                        down = downTarget()
+                        // DER se queda ahí: si no, saltaría al engranaje.
+                        right = FocusRequester.Cancel
+                    }
+                    .onFocusChanged { if (it.isFocused) onAppsCardFocused() },
+            )
+        }
+    }
+}
+
+private const val DOTS = 3
+private val TileFill = Brush.linearGradient(listOf(Color(0xFF3A4150), Color(0xFF1A1D24)))
+private val DotColors = listOf(Color(0xFF8AB4F8), Color(0xFFA9A6FA), Color(0xFFD59BEB), Color(0xFFFF9FA8), Color(0xFFFFC078))
+
+/**
+ * "Todas las apps": una portada más, con los nueve puntos de los cajones de apps como logo y su
+ * título al lado. Al enfocarla los puntos crecen y se separan.
+ */
+@Composable
+private fun AppsCard(cardSize: DockSize, focusedScale: Float, onClick: () -> Unit, modifier: Modifier) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val spread = animateFloatAsState(if (focused) 1f else 0f, tween(220), label = "dots")
+    val label = stringResource(R.string.all_apps)
+    Card(
+        onClick = onClick,
+        modifier = modifier.size(cardSize.widthDp.dp, cardSize.heightDp.dp).semantics { contentDescription = label },
+        shape = CardDefaults.shape(CardShape),
+        scale = CardDefaults.scale(focusedScale = focusedScale),
+        border = CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = CardShape)),
+        colors = CardDefaults.colors(containerColor = CardBg),
+        interactionSource = interactions,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().background(TileFill).focusContrast(focused, CardShape),
+            horizontalArrangement = Arrangement.spacedBy((cardSize.heightDp * 0.14f).dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Canvas(Modifier.size((cardSize.heightDp * 0.46f).dp)) {
+                val step = size.height * (0.34f + 0.05f * spread.value)
+                val radius = size.height * (0.1f + 0.02f * spread.value)
+                repeat(DOTS) { row ->
+                    repeat(DOTS) { col ->
+                        drawCircle(DotColors[row + col], radius, Offset(center.x + (col - 1) * step, center.y + (row - 1) * step))
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.apps_title),
+                color = Color.White,
+                fontSize = (cardSize.heightDp * 0.27f).sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -134,6 +214,9 @@ private fun MovableCard(moving: Boolean, content: @Composable () -> Unit) {
     }
 }
 
+/** No es un paquete: no choca con las claves de las apps. */
+private const val APPS_CARD_KEY = ":apps"
+
 private const val MOVING_SCALE = 1.08f
 
 @Composable
@@ -146,8 +229,9 @@ private fun Arrow(symbol: String, modifier: Modifier) {
     }
 }
 
+/** Tarjeta de una app: su banner o, si no tiene, ícono y nombre ([showLabel]). */
 @Composable
-private fun AppCard(
+internal fun AppCard(
     app: AppEntry,
     art: AppArt?,
     onClick: () -> Unit,
@@ -155,6 +239,7 @@ private fun AppCard(
     cardSize: DockSize,
     focusedScale: Float,
     modifier: Modifier = Modifier,
+    showLabel: Boolean = true,
 ) {
     val banner = remember(art) { art?.banner?.asImageBitmap() }
     val icon = remember(art) { art?.icon?.asImageBitmap() }
@@ -192,7 +277,7 @@ private fun AppCard(
                     if (icon != null) {
                         Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(40.dp))
                     }
-                    Text(
+                    if (showLabel) Text(
                         text = app.label,
                         color = Color.White,
                         fontSize = 12.sp,

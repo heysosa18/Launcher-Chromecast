@@ -1,6 +1,16 @@
 package dev.heyner.tvhome.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import dev.heyner.tvhome.data.AppArt
+import dev.heyner.tvhome.data.model.AppEntry
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -29,8 +39,7 @@ import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.R
 
-private val PanelShape = RoundedCornerShape(20.dp)
-private val PanelColor = Color(0xF0202024)
+private val ThumbShape = RoundedCornerShape(6.dp)
 
 /**
  * Panel de diálogo. Ignora el resto de la pulsación larga que lo abrió (repeticiones y el soltar)
@@ -43,7 +52,8 @@ private fun Panel(title: String, onDismiss: () -> Unit, content: @Composable () 
         Column(
             modifier = Modifier
                 .width(380.dp)
-                .background(PanelColor, PanelShape)
+                .background(MenuFill, MenuShape)
+                .border(MenuBorder, MenuShape)
                 .padding(24.dp)
                 .onPreviewKeyEvent { e ->
                     guard.consume(e.type == KeyEventType.KeyDown, e.nativeKeyEvent.repeatCount)
@@ -59,79 +69,73 @@ private fun Panel(title: String, onDismiss: () -> Unit, content: @Composable () 
 /** Mantener OK sobre el engranaje: qué ajustes abrir. */
 @Composable
 fun GearMenu(
+    anchor: MenuAnchor?,
     /** Home sin asignar: la primera opción lleva a activarlo. */
     homeAssigned: Boolean,
     onAssignHome: () -> Unit,
     onHeynerSettings: () -> Unit,
     onSystemSettings: () -> Unit,
     onApps: () -> Unit,
+    /** null si no se puede suspender (servicio de Home apagado). */
+    onSuspend: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    val first = remember { FocusRequester() }
-    Panel(title = stringResource(R.string.settings_title), onDismiss = onDismiss) {
-        Column {
-            if (!homeAssigned) {
-                ListItem(
-                    selected = false,
-                    onClick = onAssignHome,
-                    headlineContent = { Text(stringResource(R.string.assign_home)) },
-                    modifier = Modifier.focusRequester(first),
-                )
-            }
-            ListItem(
-                selected = false,
-                onClick = onHeynerSettings,
-                headlineContent = { Text(stringResource(R.string.app_settings)) },
-                modifier = if (homeAssigned) Modifier.focusRequester(first) else Modifier,
-            )
-            ListItem(selected = false, onClick = onSystemSettings, headlineContent = { Text(stringResource(R.string.system_settings)) })
-            ListItem(selected = false, onClick = onApps, headlineContent = { Text(stringResource(R.string.apps_order)) })
-        }
+    val items = buildList {
+        if (!homeAssigned) add(MenuItem(R.drawable.ic_home, stringResource(R.string.assign_home), onAssignHome))
+        add(MenuItem(R.drawable.ic_tune, stringResource(R.string.app_settings), onHeynerSettings))
+        add(MenuItem(R.drawable.ic_settings, stringResource(R.string.system_settings), onSystemSettings))
+        add(MenuItem(R.drawable.ic_apps, stringResource(R.string.apps_order), onApps))
+        if (onSuspend != null) add(MenuItem(R.drawable.ic_suspend, stringResource(R.string.suspend), onSuspend))
     }
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        runCatching { first.requestFocus() }
-    }
+    AnchoredMenu(anchor, items, onDismiss)
 }
 
 /** Mantener OK sobre una app del dock: qué hacer con ella. */
 @Composable
-fun AppMenu(
-    appLabel: String,
-    options: List<AppMenuOption>,
-    onSelect: (AppMenuOption) -> Unit,
+fun AppMenu(anchor: MenuAnchor?, options: List<AppMenuOption>, onSelect: (AppMenuOption) -> Unit, onDismiss: () -> Unit) {
+    val items = options.map { option ->
+        val icon = when (option) {
+            AppMenuOption.MOVE -> R.drawable.ic_move
+            AppMenuOption.HIDE -> R.drawable.ic_hide
+            AppMenuOption.INFO -> R.drawable.ic_info
+        }
+        MenuItem(icon, option.label) { onSelect(option) }
+    }
+    AnchoredMenu(anchor, items, onDismiss)
+}
+
+/** Mantener OK sobre un póster de "Seguir viendo": quitar ese título o toda su app. */
+@Composable
+fun ResumeMenu(anchor: MenuAnchor?, appLabel: String, onRemove: () -> Unit, onBlockApp: () -> Unit, onDismiss: () -> Unit) {
+    AnchoredMenu(
+        anchor,
+        listOf(
+            MenuItem(R.drawable.ic_remove, stringResource(R.string.resume_remove), onRemove),
+            MenuItem(R.drawable.ic_block, stringResource(R.string.resume_block_app, appLabel), onBlockApp),
+        ),
+        onDismiss,
+    )
+}
+
+/** Interruptor por app: "Apps" (desde el menú del engranaje o los Ajustes): todas las apps con
+ * visible/oculta, y "Apps en Seguir viendo". */
+@Composable
+fun AppsDialog(
+    title: String,
+    apps: List<AppToggle>,
+    artFor: @Composable (AppEntry) -> AppArt?,
+    onToggle: (String, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val first = remember { FocusRequester() }
-    Panel(title = appLabel, onDismiss = onDismiss) {
-        Column {
-            options.forEachIndexed { index, option ->
-                ListItem(
-                    selected = false,
-                    onClick = { onSelect(option) },
-                    headlineContent = { Text(option.label) },
-                    modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
-                )
-            }
-        }
-    }
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        runCatching { first.requestFocus() }
-    }
-}
-
-/** Diálogo "Apps" (desde el menú del engranaje o los Ajustes): todas las apps con visible/oculta. */
-@Composable
-fun AppsDialog(apps: List<AppToggle>, onToggle: (String, Boolean) -> Unit, onDismiss: () -> Unit) {
-    val first = remember { FocusRequester() }
     val firstPkg = apps.firstOrNull()?.app?.packageName
-    Panel(title = stringResource(R.string.apps_title), onDismiss = onDismiss) {
+    Panel(title = title, onDismiss = onDismiss) {
         LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
             items(apps, key = { it.app.packageName }) { item ->
                 ListItem(
                     selected = false,
                     onClick = { onToggle(item.app.packageName, !item.visible) },
+                    leadingContent = { AppThumb(artFor(item.app)) },
                     headlineContent = { Text(item.app.label) },
                     trailingContent = { Switch(checked = item.visible, onCheckedChange = null) },
                     modifier = if (item.app.packageName == firstPkg) Modifier.focusRequester(first) else Modifier,
@@ -143,5 +147,21 @@ fun AppsDialog(apps: List<AppToggle>, onToggle: (String, Boolean) -> Unit, onDis
         if (apps.isEmpty()) return@LaunchedEffect
         withFrameNanos { }
         runCatching { first.requestFocus() }
+    }
+}
+
+/** Portada pequeña de una app; el hueco no cambia de tamaño mientras carga. */
+@Composable
+private fun AppThumb(art: AppArt?) {
+    val image = remember(art) { (art?.banner ?: art?.icon)?.asImageBitmap() }
+    Box(Modifier.size(57.dp, 32.dp).clip(ThumbShape).background(Color.White.copy(alpha = 0.1f))) {
+        if (image != null) {
+            Image(
+                bitmap = image,
+                contentDescription = null,
+                contentScale = if (art?.banner != null) ContentScale.Crop else ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
