@@ -1,17 +1,25 @@
 package dev.heyner.tvhome.home
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import androidx.core.content.ContextCompat
 import dev.heyner.tvhome.MainActivity
 import dev.heyner.tvhome.data.HomeLongPressAction
+import dev.heyner.tvhome.data.Prefs
 import dev.heyner.tvhome.data.SettingsStore
+import dev.heyner.tvhome.data.WatchSession
+import dev.heyner.tvhome.data.addSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,11 +36,26 @@ import dev.heyner.tvhome.openSystemSettings
  *    HOME" (por defecto, los Ajustes del sistema, como el engranaje). Cualquier otra tecla pasa sin tocar (`onKeyEvent` devuelve false).
  *  - B (ventana, respaldo): si aun así aparece la pantalla de inicio de launcherx (p. ej. con
  *    el HOME inyectado por ADB, que no pasa por el filtro de teclas), abre TvHome encima.
+ *  - Además anota cuándo está abierta cada app, para que "Seguir viendo" muestre solo lo visto
+ *    en este dispositivo ([WatchTracker]). Se guarda solo en la TV.
  */
 class HomeButtonService : AccessibilityService() {
 
     private var lastWindowLaunch = 0L
     private val foreground = ForegroundTracker(self = "dev.heyner.tvhome")
+
+    private val watch = WatchTracker(self = "dev.heyner.tvhome")
+    private var screenRegistered = false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val now = System.currentTimeMillis()
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF, Intent.ACTION_DREAMING_STARTED -> save(watch.onIdle(now))
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_DREAMING_STOPPED ->
+                    if (getSystemService(PowerManager::class.java).isInteractive) watch.onAwake(now)
+            }
+        }
+    }
 
     private val longPress = HomeLongPress()
     private val handler = Handler(Looper.getMainLooper())
@@ -47,6 +70,17 @@ class HomeButtonService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         connected = this
+        if (!screenRegistered) {
+            // Avisos del sistema: llegan aunque el receptor no esté exportado.
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_DREAMING_STARTED)
+                addAction(Intent.ACTION_DREAMING_STOPPED)
+            }
+            ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenRegistered = true
+        }
         scope.launch {
             SettingsStore(this@HomeButtonService).settings
                 .map { it.homeLongPress }
@@ -92,6 +126,7 @@ class HomeButtonService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         foreground.onWindow(event.packageName?.toString(), paneChange = event.contentChangeTypes != 0)
+        trackApp(event)
         if (event.packageName?.toString() != LAUNCHERX) return
         // Solo la pantalla de inicio de launcherx. Otras pantallas suyas (p. ej. la respuesta de
         // Gemini, `gemini.chat.ChatActivity`) no se tapan.
@@ -103,11 +138,28 @@ class HomeButtonService : AccessibilityService() {
         launchHome("B")
     }
 
+    /**
+     * Solo cuentan las apps de TV: el teclado, el volumen o el asistente salen encima de la app
+     * sin cerrarla, y al quitarse no siempre avisan de que ella vuelve al frente.
+     */
+    private fun trackApp(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString() ?: return
+        if (event.contentChangeTypes != 0 || pkg in ForegroundTracker.DEFAULT_IGNORED) return
+        if (pkg != packageName && packageManager.getLeanbackLaunchIntentForPackage(pkg) == null) return
+        save(watch.onApp(pkg, System.currentTimeMillis()))
+    }
+
+    private fun save(session: WatchSession?) {
+        if (session == null) return
+        scope.launch { Prefs(this@HomeButtonService).updateLocalWatch { addSession(it, session) } }
+    }
+
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
         if (connected === this) connected = null
         handler.removeCallbacks(longPressTimeout)
+        if (screenRegistered) unregisterReceiver(screenReceiver)
         scope.cancel()
         super.onDestroy()
     }

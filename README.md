@@ -7,6 +7,7 @@ Qué hace:
 - Dock inferior translúcido con tus apps (mantener OK sobre una app → Mover / Ocultar / Info de la app).
 - Arriba, las recomendaciones que la app enfocada publica en TvProvider. OK sobre un póster lo abre en su app; un póster solo puede abrir la app que lo publicó.
 - Debajo del dock asoma "Seguir viendo" de todas las apps, de lo más reciente a lo más antiguo, con barra de progreso cuando la app publica duración y posición: ▼ la sube. Mantener OK sobre un póster lo quita (vuelve si lo ves de nuevo) o quita todo lo de esa app; en Ajustes, "Apps en Seguir viendo" elige qué apps aparecen.
+- "Seguir viendo" muestra solo lo visto en esta TV, no lo de tu cuenta en otros dispositivos: cuenta un título si su última fecha cae mientras su app estaba abierta aquí, desde que se instala esta versión. Necesita el servicio del botón Home activo. Si una app publica fechas que no son reales, puede fallar. Se apaga en Ajustes, "Solo lo visto en esta TV".
 - Al final del dock, **Todas las apps**: parrilla con las instaladas, también las de teléfono; mantener OK abre su información.
 - Fondo con una foto propia (ver [Foto de fondo](#foto-de-fondo)) o con el color de la app enfocada.
 - Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles"; si Home no está asignado a HeynerTV, también "Asignar el botón Home" (abre Accesibilidad).

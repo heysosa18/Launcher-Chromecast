@@ -29,6 +29,7 @@ enum class SettingRow(val label: String, val section: SettingSection) {
     CLOCK("Reloj", SettingSection.TOP_BAR),
     SHOW_DATE("Fecha", SettingSection.TOP_BAR),
     SHOW_CONTINUE("Seguir viendo", SettingSection.CONTENT),
+    CONTINUE_LOCAL("Solo lo visto en esta TV", SettingSection.CONTENT),
     SHOW_RECOMMENDATIONS("Recomendaciones", SettingSection.CONTENT),
     HOME_LONG_PRESS("Mantener HOME", SettingSection.CONTROL),
 }
@@ -45,6 +46,7 @@ fun cycle(s: HomeSettings, row: SettingRow, delta: Int): HomeSettings = when (ro
     SettingRow.BACKDROP -> s.copy(backdropMode = s.backdropMode.step(delta))
     SettingRow.BACKDROP_INTENSITY -> s.copy(backdropIntensity = s.backdropIntensity.step(delta))
     SettingRow.SHOW_CONTINUE -> s.copy(showContinueWatching = !s.showContinueWatching)
+    SettingRow.CONTINUE_LOCAL -> s.copy(continueLocalOnly = !s.continueLocalOnly)
     SettingRow.SHOW_RECOMMENDATIONS -> s.copy(showRecommendations = !s.showRecommendations)
     SettingRow.HOME_LONG_PRESS -> s.copy(homeLongPress = s.homeLongPress.step(delta))
 }
@@ -88,6 +90,7 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
         BackdropIntensity.STRONG -> "Intensa"
     }
     SettingRow.SHOW_CONTINUE -> yesNo(s.showContinueWatching)
+    SettingRow.CONTINUE_LOCAL -> yesNo(s.continueLocalOnly)
     SettingRow.SHOW_RECOMMENDATIONS -> yesNo(s.showRecommendations)
     SettingRow.HOME_LONG_PRESS -> when (s.homeLongPress) {
         HomeLongPressAction.SYSTEM_SETTINGS -> "Ajustes del sistema"
@@ -96,9 +99,12 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
     }
 }
 
-/** La intensidad solo aplica con el color de la app: en los demás fondos se muestra atenuada. */
-fun isEnabled(s: HomeSettings, row: SettingRow): Boolean =
-    !(row == SettingRow.BACKDROP_INTENSITY && s.backdropMode != BackdropMode.APP_COLOR)
+/** Filas que se muestran atenuadas porque dependen de otro ajuste. */
+fun isEnabled(s: HomeSettings, row: SettingRow): Boolean = when (row) {
+    SettingRow.BACKDROP_INTENSITY -> s.backdropMode == BackdropMode.APP_COLOR
+    SettingRow.CONTINUE_LOCAL -> s.showContinueWatching
+    else -> true
+}
 
 private fun yesNo(b: Boolean) = if (b) "Sí" else "No"
 

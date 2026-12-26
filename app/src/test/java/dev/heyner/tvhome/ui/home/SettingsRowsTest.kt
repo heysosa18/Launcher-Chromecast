@@ -21,7 +21,7 @@ class SettingsRowsTest {
         assertEquals(
             listOf(
                 "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Fondo", "Intensidad del fondo",
-                "Nombre de la app", "Reloj", "Fecha", "Seguir viendo", "Recomendaciones", "Mantener HOME",
+                "Nombre de la app", "Reloj", "Fecha", "Seguir viendo", "Solo lo visto en esta TV", "Recomendaciones", "Mantener HOME",
             ),
             SettingRow.entries.map { it.label },
         )
@@ -95,6 +95,12 @@ class SettingsRowsTest {
         assertFalse(isEnabled(d.copy(backdropMode = BackdropMode.BLACK), SettingRow.BACKDROP_INTENSITY))
         assertFalse(isEnabled(d.copy(backdropMode = BackdropMode.PHOTO), SettingRow.BACKDROP_INTENSITY))
         assertTrue(SettingRow.entries.filter { it != SettingRow.BACKDROP_INTENSITY }.all { isEnabled(d.copy(backdropMode = BackdropMode.BLACK), it) })
+    }
+
+    @Test
+    fun soloEstaTvNecesitaSeguirViendo() {
+        assertTrue(isEnabled(d, SettingRow.CONTINUE_LOCAL))
+        assertFalse(isEnabled(d.copy(showContinueWatching = false), SettingRow.CONTINUE_LOCAL))
     }
 
     @Test
