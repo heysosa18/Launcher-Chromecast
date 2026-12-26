@@ -3,6 +3,8 @@ package dev.heyner.tvhome.ui.home
 import dev.heyner.tvhome.data.DockSize
 import dev.heyner.tvhome.data.FocusScale
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.Image
@@ -30,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,9 +72,12 @@ internal val CardShape = RoundedCornerShape(CARD_CORNER)
  * (escala 1.1 → crece 8 dp por lado) sin chocar con las esquinas redondeadas del dock.
  * Vertical: (122 - 90) / 2 = 16 dp, la tarjeta queda centrada.
  */
-private val RowPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
+private val RowSidePadding = 24.dp
+private val RowPadding = PaddingValues(horizontal = RowSidePadding, vertical = 16.dp)
+private val CardGap = 16.dp
 internal val CardBg = TvHomeColors.Surface
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppsRow(
     apps: List<AppEntry>,
@@ -96,54 +103,60 @@ fun AppsRow(
     cardSize: DockSize = DockSize.NORMAL,
     focusedScale: Float = FocusScale.NORMAL.dockFactor,
 ) {
-    LazyRow(
-        modifier = modifier,
-        state = state,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        contentPadding = RowPadding,
-    ) {
-        items(apps, key = { it.packageName }) { app ->
-            val moving = app.packageName == movingPkg
-            val holder = remember { AnchorHolder() }
-            MovableCard(moving = moving) {
-                AppCard(
-                    app = app,
-                    art = artFor(app),
-                    onClick = { onClick(app) },
-                    onLongClick = { onLongClick(app, holder.anchor(focusedScale, CARD_CORNER)) },
+    val density = LocalDensity.current
+    val scrollSpec = remember(density, cardSize) {
+        with(density) { DockBringIntoViewSpec(cardSize.widthDp.dp.toPx(), CardGap.toPx(), RowSidePadding.toPx()) }
+    }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
+        LazyRow(
+            modifier = modifier,
+            state = state,
+            horizontalArrangement = Arrangement.spacedBy(CardGap),
+            verticalAlignment = Alignment.CenterVertically,
+            contentPadding = RowPadding,
+        ) {
+            items(apps, key = { it.packageName }) { app ->
+                val moving = app.packageName == movingPkg
+                val holder = remember { AnchorHolder() }
+                MovableCard(moving = moving) {
+                    AppCard(
+                        app = app,
+                        art = artFor(app),
+                        onClick = { onClick(app) },
+                        onLongClick = { onLongClick(app, holder.anchor(focusedScale, CARD_CORNER)) },
+                        cardSize = cardSize,
+                        focusedScale = focusedScale,
+                        modifier = Modifier
+                            .trackAnchor(holder)
+                            .focusRequester(focusRequesterFor(app.packageName))
+                            .focusProperties {
+                                up = upTarget()
+                                down = downTarget()
+                                if (app.packageName == apps.firstOrNull()?.packageName) left = FocusRequester.Cancel
+                            }
+                            .onFocusChanged {
+                                if (it.isFocused) onFocused(app) else if (moving) onMovingFocusLost()
+                            }
+                            .then(if (moving) Modifier.onPreviewKeyEvent(onMoveKey) else Modifier),
+                    )
+                }
+            }
+            item(key = APPS_CARD_KEY) {
+                AppsCard(
                     cardSize = cardSize,
                     focusedScale = focusedScale,
+                    onClick = onAppsCardClick,
                     modifier = Modifier
-                        .trackAnchor(holder)
-                        .focusRequester(focusRequesterFor(app.packageName))
+                        .focusRequester(appsCardFocus)
                         .focusProperties {
                             up = upTarget()
                             down = downTarget()
-                            if (app.packageName == apps.firstOrNull()?.packageName) left = FocusRequester.Cancel
+                            // DER se queda ahí: si no, saltaría al engranaje.
+                            right = FocusRequester.Cancel
                         }
-                        .onFocusChanged {
-                            if (it.isFocused) onFocused(app) else if (moving) onMovingFocusLost()
-                        }
-                        .then(if (moving) Modifier.onPreviewKeyEvent(onMoveKey) else Modifier),
+                        .onFocusChanged { if (it.isFocused) onAppsCardFocused() },
                 )
             }
-        }
-        item(key = APPS_CARD_KEY) {
-            AppsCard(
-                cardSize = cardSize,
-                focusedScale = focusedScale,
-                onClick = onAppsCardClick,
-                modifier = Modifier
-                    .focusRequester(appsCardFocus)
-                    .focusProperties {
-                        up = upTarget()
-                        down = downTarget()
-                        // DER se queda ahí: si no, saltaría al engranaje.
-                        right = FocusRequester.Cancel
-                    }
-                    .onFocusChanged { if (it.isFocused) onAppsCardFocused() },
-            )
         }
     }
 }
