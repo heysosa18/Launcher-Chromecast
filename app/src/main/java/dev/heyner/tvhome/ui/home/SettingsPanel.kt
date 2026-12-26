@@ -159,6 +159,7 @@ fun SettingsPanel(
                     val label = when (kind) {
                         KeyKind.CLAUDE -> R.string.settings_claude_key
                         KeyKind.TMDB -> R.string.settings_tmdb_key
+                        KeyKind.VOICE -> R.string.settings_voice_key
                     }
                     DenseListItem(
                         selected = false,

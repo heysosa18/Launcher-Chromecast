@@ -17,7 +17,10 @@ enum class KeyKind(val prefs: String, val alias: String, private val format: Reg
     CLAUDE("claude_key", "claude_api_key", Regex("sk-ant-[A-Za-z0-9_-]{10,}")),
 
     /** Clave corta (v3) o token de lectura (v4) de TMDB. */
-    TMDB("tmdb_key", "tmdb_api_key", Regex("[0-9a-f]{32}|eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+"));
+    TMDB("tmdb_key", "tmdb_api_key", Regex("[0-9a-f]{32}|eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+")),
+
+    /** Clave de Google Cloud para Text-to-Speech. */
+    VOICE("voice_key", "voice_api_key", Regex("AIza[A-Za-z0-9_-]{35}|AQ\\.[A-Za-z0-9_-]{20,}"));
 
     /** Clave pegada sin espacios ni saltos de línea; null si no tiene el formato de este servicio. */
     fun clean(raw: String): String? = raw.filterNot { it.isWhitespace() }.takeIf { format.matches(it) }

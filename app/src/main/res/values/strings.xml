@@ -88,6 +88,12 @@
     <string name="tmdb_key_hint">Clave o token</string>
     <string name="tmdb_key_invalid">Eso no parece una clave de TMDB.</string>
     <string name="tmdb_credits" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilidad: JustWatch.</string>
+    <string name="settings_voice_key">Clave de voz de Google…</string>
+    <string name="voice_key_title">Clave de voz de Google</string>
+    <string name="voice_key_help">Da una voz más natural a las respuestas. Se crea en Google Cloud con la API Text-to-Speech activada. HeynerTV deja de usarla antes de pasar el cupo gratis del mes y sigue con la voz de la TV.</string>
+    <string name="voice_key_hint">AIza…</string>
+    <string name="voice_key_invalid">Eso no parece una clave de Google Cloud.</string>
+    <string name="ask_voice_rejected">Google no aceptó la clave de voz (código %1$d). Se usa la voz de la TV.</string>
     <string name="settings_claude_key">API key de Claude…</string>
     <string name="claude_key_title">API key de Claude</string>
     <string name="claude_key_help">Escríbela aquí o pégala desde el celular con el control de la app Google TV. Se guarda cifrada solo en esta TV y no entra en «Exportar copia».</string>

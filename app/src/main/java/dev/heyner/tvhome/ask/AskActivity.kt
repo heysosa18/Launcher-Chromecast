@@ -84,7 +84,9 @@ class AskActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        output = VoiceOutput(this)
+        output = VoiceOutput(this, lifecycleScope) { status ->
+            Toast.makeText(this, getString(R.string.ask_voice_rejected, status), Toast.LENGTH_LONG).show()
+        }
         setContent {
             val font by remember { SettingsStore(this).settings.map { it.font } }.collectAsState(HomeSettings().font)
             TvHomeTheme(font = font) {

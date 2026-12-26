@@ -79,11 +79,11 @@ Añade las imágenes (JPG, PNG o WebP; ideal 1920x1080) a la carpeta de HeynerTV
 
 ### Preguntar a Claude
 
-Necesita una API key de Claude (de pago por uso) y, para saber dónde se ve cada título, una clave gratuita de TMDB. Se ponen en Ajustes de HeynerTV, se guardan cifradas en la TV y no entran en "Exportar copia". Para enviarlas desde el portapapeles del PC, abre en la TV la pantalla de la clave y ejecuta `scripts\send-key.ps1`.
+Necesita una API key de Claude (de pago por uso) y, para saber dónde se ve cada título, una clave gratuita de TMDB. Con una clave de Google Cloud (API Text-to-Speech, opcional) responde con la voz Chirp 3 HD; sin ella, con la voz de la TV. HeynerTV deja de usarla al llegar a 900.000 caracteres al mes, por debajo del cupo gratis de 1 millón. Las claves se ponen en Ajustes de HeynerTV, se guardan cifradas en la TV y no entran en "Exportar copia". Para enviarlas desde el portapapeles del PC, abre en la TV la pantalla de la clave y ejecuta `scripts\send-key.ps1`.
 
 Para abrirlo con el botón de micrófono del control: `scripts\use-claude-mic.ps1`. HeynerTV pasa a ser el asistente de la TV y ese botón deja de abrir el Asistente de Google; se deshace con `scripts\use-claude-mic.ps1 -Undo`.
 
-La voz la transcribe el reconocimiento de la TV (Google); el texto de la pregunta va a Anthropic y los títulos buscados, a TMDB. HeynerTV no guarda preguntas ni respuestas.
+La voz la transcribe el reconocimiento de la TV (Google); el texto de la pregunta va a Anthropic y los títulos buscados, a TMDB. Con la voz de Google Cloud, el texto de la respuesta va a Google. HeynerTV no guarda preguntas ni respuestas.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Datos de disponibilidad: JustWatch.
 
