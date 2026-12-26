@@ -31,6 +31,12 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application
@@ -53,7 +59,18 @@
 
         <activity
             android:name=".ask.AskActivity"
-            android:exported="false" />
+            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="dev.heyner.tvhome.ask"
+            android:theme="@style/Theme.TvHome.Popup">
+            <!-- Botón de micrófono, si HeynerTV es el asistente (scripts/use-claude-mic.ps1). -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".ask.ApiKeyActivity"
             android:exported="false"

@@ -10,23 +10,31 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import dev.heyner.tvhome.R
 import dev.heyner.tvhome.data.AppsRepository
+import dev.heyner.tvhome.data.HomeSettings
+import dev.heyner.tvhome.data.SettingsStore
 import dev.heyner.tvhome.data.gridApps
 import dev.heyner.tvhome.ui.theme.TvHomeTheme
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** Lo que muestra la pantalla de preguntas. */
+/** Lo que muestra el popup. */
 sealed interface AskState {
-    data object Idle : AskState
+    /** [partial]: lo entendido hasta ahora. */
+    data class Listening(val partial: String = "") : AskState
     data object NeedsKey : AskState
+
     /** [searching]: está consultando catálogos. */
     data class Thinking(val question: String, val searching: Boolean = false) : AskState
 
@@ -38,45 +46,121 @@ sealed interface AskState {
 }
 
 /**
- * "Preguntar a Claude": escucha con la pantalla de voz del sistema y muestra la respuesta.
+ * "Preguntar a Claude": popup sobre lo que haya en pantalla. Escucha, consulta y responde en texto
+ * y en voz alta. Se abre desde la barra superior o con el botón de micrófono del control, si
+ * HeynerTV es el asistente de la TV (scripts/use-claude-mic.ps1); otra pulsación pregunta de nuevo.
  * Ni la pregunta ni la respuesta se guardan.
  */
 class AskActivity : ComponentActivity() {
-    private var state by mutableStateOf<AskState>(AskState.Idle)
+    private var state by mutableStateOf<AskState>(AskState.Listening())
     private var hasCatalog by mutableStateOf(false)
+    private var level by mutableFloatStateOf(0f)
     private val keys by lazy { ApiKeyStore(this, KeyKind.CLAUDE) }
     private val tmdbKeys by lazy { ApiKeyStore(this, KeyKind.TMDB) }
     private var asking: Job? = null
+    private lateinit var output: VoiceOutput
 
-    private val speech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val said = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (said.isNullOrBlank()) state = AskState.Problem(null, R.string.ask_not_heard) else ask(said)
+    /** Se abrió otra pantalla propia o la voz del sistema: al volver, el popup debe seguir. */
+    private var childOpen = false
+
+    private val input by lazy {
+        VoiceInput(
+            context = this,
+            onPartial = { state = AskState.Listening(it) },
+            onLevel = { level = it },
+            onResult = ::onHeard,
+            onUnavailable = ::openSystemSpeech,
+        )
+    }
+
+    private val systemSpeech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        childOpen = false
+        onHeard(result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull())
     }
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) openSpeech() else state = AskState.Problem(null, R.string.ask_no_mic)
+        if (granted) input.start() else state = AskState.Problem(null, R.string.ask_no_mic)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        output = VoiceOutput(this)
         setContent {
-            TvHomeTheme {
-                AskScreen(
+            val font by remember { SettingsStore(this).settings.map { it.font } }.collectAsState(HomeSettings().font)
+            TvHomeTheme(font = font) {
+                AskPopup(
                     state = state,
+                    level = { level },
                     hasCatalog = hasCatalog,
                     onAsk = ::listen,
-                    onEnterKey = { startActivity(ApiKeyActivity.intent(this, it)) },
+                    onEnterKey = {
+                        childOpen = true
+                        startActivity(ApiKeyActivity.intent(this, it))
+                    },
                     onOpenApp = ::openApp,
                 )
             }
         }
-        if (savedInstanceState == null) listen()
+        listen()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        listen()
     }
 
     override fun onResume() {
         super.onResume()
         hasCatalog = tmdbKeys.hasKey()
-        if (state == AskState.NeedsKey && keys.hasKey()) state = AskState.Idle
+        val back = childOpen
+        childOpen = false
+        if (back && state == AskState.NeedsKey && keys.hasKey()) listen()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        input.stop()
+        output.stop()
+        // Al ir a otra app o a Home no queda nada escuchando ni hablando detrás.
+        if (!childOpen) finish()
+    }
+
+    override fun onDestroy() {
+        input.stop()
+        output.release()
+        super.onDestroy()
+    }
+
+    private fun listen() {
+        asking?.cancel()
+        output.stop()
+        input.stop()
+        level = 0f
+        if (!keys.hasKey()) {
+            state = AskState.NeedsKey
+            return
+        }
+        state = AskState.Listening()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            input.start()
+        } else {
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    /** Último recurso: la pantalla de voz de Google. */
+    private fun openSystemSpeech() {
+        childOpen = true
+        try {
+            systemSpeech.launch(speechIntent().putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.ask_prompt)))
+        } catch (e: ActivityNotFoundException) {
+            childOpen = false
+            state = AskState.Problem(null, R.string.ask_no_speech)
+        }
+    }
+
+    private fun onHeard(said: String?) {
+        if (said.isNullOrBlank()) state = AskState.Problem(null, R.string.ask_not_heard) else ask(said)
     }
 
     private fun openApp(app: WatchApp) {
@@ -103,28 +187,6 @@ class AskActivity : ComponentActivity() {
         }
     }
 
-    private fun listen() {
-        asking?.cancel()
-        when {
-            !keys.hasKey() -> state = AskState.NeedsKey
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> openSpeech()
-            else -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
-
-    private fun openSpeech() {
-        state = AskState.Idle
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.ask_prompt))
-        try {
-            speech.launch(intent)
-        } catch (e: ActivityNotFoundException) {
-            state = AskState.Problem(null, R.string.ask_no_speech)
-        }
-    }
-
     private fun ask(question: String) {
         val key = keys.read()
         if (key == null) {
@@ -139,7 +201,10 @@ class AskActivity : ComponentActivity() {
             val system = systemPrompt(LocalDate.now().toString(), Locale.getDefault().displayCountry, lookup != null)
             val result = client.ask(key, question, system, lookup) { state = AskState.Thinking(question, searching = true) }
             state = when (result) {
-                is AskResult.Answer -> AskState.Answered(question, result.text, result.titles, noticeFor(result.catalogError))
+                is AskResult.Answer -> {
+                    output.speak(result.text)
+                    AskState.Answered(question, result.text, result.titles, noticeFor(result.catalogError))
+                }
                 is AskResult.Failed -> AskState.Problem(
                     question,
                     messageFor(result.reason),

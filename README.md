@@ -13,7 +13,7 @@ Qué hace:
 - Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles"; si Home no está asignado a HeynerTV, también "Asignar el botón Home" (abre Accesibilidad).
 - Ajustes de HeynerTV: tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, tipo de letra (Lexend de fábrica; también Outfit, Nunito, Figtree, Atkinson Hyperlegible Next o la del sistema), reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj, fondo (foto, color de la app o negro), cada cuánto cambia la foto y su intensidad, mostrar "Seguir viendo", recomendaciones y qué apps aparecen en "Seguir viendo", y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica. "Exportar copia" e "Importar copia" guardan y restauran orden, ocultas y ajustes (ver [Copia de seguridad](#copia-de-seguridad)).
 - El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home hace lo que elijas en Ajustes (por defecto, abre los Ajustes del sistema).
-- **Preguntar a Claude** (icono de micrófono): preguntas por voz y lees la respuesta; si habla de títulos, salen con póster, plataforma y un acceso a la app (ver [Preguntar a Claude](#preguntar-a-claude)).
+- **Preguntar a Claude** (icono de micrófono o botón de micrófono del control): preguntas por voz y responde hablando, en un popup sobre lo que estés viendo; si habla de títulos, salen con póster, plataforma y un acceso a la app (ver [Preguntar a Claude](#preguntar-a-claude)).
 
 ### Novedades de 1.3.0
 
@@ -80,6 +80,8 @@ Añade las imágenes (JPG, PNG o WebP; ideal 1920x1080) a la carpeta de HeynerTV
 ### Preguntar a Claude
 
 Necesita una API key de Claude (de pago por uso) y, para saber dónde se ve cada título, una clave gratuita de TMDB. Se ponen en Ajustes de HeynerTV, se guardan cifradas en la TV y no entran en "Exportar copia". Para enviarlas desde el portapapeles del PC, abre en la TV la pantalla de la clave y ejecuta `scripts\send-key.ps1`.
+
+Para abrirlo con el botón de micrófono del control: `scripts\use-claude-mic.ps1`. HeynerTV pasa a ser el asistente de la TV y ese botón deja de abrir el Asistente de Google; se deshace con `scripts\use-claude-mic.ps1 -Undo`.
 
 La voz la transcribe el reconocimiento de la TV (Google); el texto de la pregunta va a Anthropic y los títulos buscados, a TMDB. HeynerTV no guarda preguntas ni respuestas.
 
