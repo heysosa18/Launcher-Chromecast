@@ -73,6 +73,8 @@ const val NEAR_BLACK_ARGB: Int = 0xFF08090C.toInt()
 data class BackdropStyle(
     val mode: BackdropMode = BackdropMode.APP_COLOR,
     val intensity: BackdropIntensity = BackdropIntensity.NORMAL,
+    /** Turno de la foto ([photoSlot]); 0 si no rota. */
+    val photoSlot: Long = 0,
 )
 
 /** Qué fondo generar: app enfocada + estilo. */

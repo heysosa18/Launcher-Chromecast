@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -36,21 +39,50 @@ fun photoSampleSize(w: Int, h: Int, outW: Int, outH: Int): Int {
     return sample
 }
 
+/** Fotos de fondo entre los archivos [names], en orden alfabético: `fondo.webp`, `fondo-dunas.webp`… */
+fun photoNames(names: Collection<String>): List<String> =
+    names.filter { it.startsWith("fondo") && it.endsWith(".webp") }.sorted()
+
+/** Turno de [localMillis] (hora local, para que el cambio diario sea a medianoche). Sube 1 cada [hours] horas. */
+fun photoSlot(localMillis: Long, hours: Int): Long =
+    if (hours <= 0) 0 else Math.floorDiv(localMillis, hours * HOUR_MS)
+
+/** Lo que falta para el próximo turno. */
+fun millisToNextSlot(localMillis: Long, hours: Int): Long =
+    hours * HOUR_MS - Math.floorMod(localMillis, hours * HOUR_MS)
+
+private const val HOUR_MS = 3_600_000L
+
+/** Turno actual y los siguientes, a medida que llega su hora. Sin rotación ([hours] = 0), solo el 0. */
+fun photoSlots(hours: Int, localMillis: () -> Long): Flow<Long> = flow {
+    while (true) {
+        val now = localMillis()
+        emit(photoSlot(now, hours))
+        if (hours <= 0) break
+        delay(millisToNextSlot(now, hours))
+    }
+}
+
+/** Foto que toca en [slot]; null si no hay ninguna. */
+fun <T> photoFor(photos: List<T>, slot: Long): T? =
+    if (photos.isEmpty()) null else photos[Math.floorMod(slot, photos.size.toLong()).toInt()]
+
 /**
- * Foto de fondo propia, leída de [file] (la deja `scripts/wallpaper.ps1`; nunca va en el APK).
+ * Fotos de fondo propias, leídas de la carpeta [dir] (las deja `scripts/wallpaper.ps1`; nunca van en el APK).
  * Se guarda una sola en memoria, a 1920x1080 y con las zonas oscuras ya pintadas: así cada
  * fotograma solo dibuja una imagen.
  */
-class PhotoBackdrop(private val file: () -> File?) {
+class PhotoBackdrop(private val dir: () -> File?) {
     private val mutex = Mutex()
-    private var stamp: Pair<Long, Long>? = null
+    private var stamp: Triple<String, Long, Long>? = null
     private var image: ImageBitmap? = null
 
-    /** null si no hay foto o no se puede leer. Solo la decodifica otra vez si el archivo cambió. */
-    suspend fun load(): ImageBitmap? = withContext(Dispatchers.IO) {
+    /** Foto del turno [slot]; null si no hay o no se puede leer. Solo decodifica si cambió la foto. */
+    suspend fun load(slot: Long = 0): ImageBitmap? = withContext(Dispatchers.IO) {
         mutex.withLock {
-            val f = file()?.takeIf { it.isFile }
-            val now = f?.let { it.lastModified() to it.length() }
+            val folder = dir()
+            val f = photoFor(photoNames(folder?.list().orEmpty().asList()), slot)?.let { File(folder, it) }
+            val now = f?.let { Triple(it.name, it.lastModified(), it.length()) }
             if (now != stamp) {
                 image = f?.let(::decode)
                 stamp = now
@@ -94,7 +126,6 @@ class PhotoBackdrop(private val file: () -> File?) {
     }
 
     companion object {
-        const val FILE = "fondo.webp"
         private const val W = 1920
         private const val H = 1080
 

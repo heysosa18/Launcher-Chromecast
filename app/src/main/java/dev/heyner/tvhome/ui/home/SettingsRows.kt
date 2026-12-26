@@ -7,6 +7,7 @@ import dev.heyner.tvhome.data.DockSize
 import dev.heyner.tvhome.data.FocusScale
 import dev.heyner.tvhome.data.HomeLongPressAction
 import dev.heyner.tvhome.data.HomeSettings
+import dev.heyner.tvhome.data.PhotoRotation
 import dev.heyner.tvhome.data.PosterHeight
 
 // Filas de la pantalla de Ajustes (A4). Lógica pura, probada en JVM.
@@ -24,6 +25,7 @@ enum class SettingRow(val label: String, val section: SettingSection) {
     FOCUS_SCALE("Zoom al enfocar", SettingSection.LOOK),
     FONT("Tipo de letra", SettingSection.LOOK),
     BACKDROP("Fondo", SettingSection.BACKDROP),
+    PHOTO_ROTATION("Cambiar foto", SettingSection.BACKDROP),
     BACKDROP_INTENSITY("Intensidad del fondo", SettingSection.BACKDROP),
     SHOW_APP_NAME("Nombre de la app", SettingSection.TOP_BAR),
     CLOCK("Reloj", SettingSection.TOP_BAR),
@@ -44,6 +46,7 @@ fun cycle(s: HomeSettings, row: SettingRow, delta: Int): HomeSettings = when (ro
     SettingRow.CLOCK -> s.copy(clockMode = s.clockMode.step(delta))
     SettingRow.SHOW_DATE -> s.copy(showDate = !s.showDate)
     SettingRow.BACKDROP -> s.copy(backdropMode = s.backdropMode.step(delta))
+    SettingRow.PHOTO_ROTATION -> s.copy(photoRotation = s.photoRotation.step(delta))
     SettingRow.BACKDROP_INTENSITY -> s.copy(backdropIntensity = s.backdropIntensity.step(delta))
     SettingRow.SHOW_CONTINUE -> s.copy(showContinueWatching = !s.showContinueWatching)
     SettingRow.CONTINUE_LOCAL -> s.copy(continueLocalOnly = !s.continueLocalOnly)
@@ -84,6 +87,11 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
         BackdropMode.BLACK -> "Negro"
         BackdropMode.PHOTO -> "Foto"
     }
+    SettingRow.PHOTO_ROTATION -> when (s.photoRotation) {
+        PhotoRotation.OFF -> "Nunca"
+        PhotoRotation.H1 -> "Cada hora"
+        else -> "Cada ${s.photoRotation.hours} h"
+    }
     SettingRow.BACKDROP_INTENSITY -> when (s.backdropIntensity) {
         BackdropIntensity.SOFT -> "Suave"
         BackdropIntensity.NORMAL -> "Normal"
@@ -101,6 +109,7 @@ fun valueLabel(s: HomeSettings, row: SettingRow): String = when (row) {
 
 /** Filas que se muestran atenuadas porque dependen de otro ajuste. */
 fun isEnabled(s: HomeSettings, row: SettingRow): Boolean = when (row) {
+    SettingRow.PHOTO_ROTATION -> s.backdropMode == BackdropMode.PHOTO
     SettingRow.BACKDROP_INTENSITY -> s.backdropMode == BackdropMode.APP_COLOR
     SettingRow.CONTINUE_LOCAL -> s.showContinueWatching
     else -> true

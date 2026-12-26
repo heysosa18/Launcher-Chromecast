@@ -33,7 +33,7 @@ class BackdropRepository(private val photo: PhotoBackdrop) {
     /** [banner] = el del dock ([dev.heyner.tvhome.data.AppArtCache]); se ignora en "Negro". */
     suspend fun get(pkg: String, banner: Bitmap?, style: BackdropStyle = BackdropStyle()): BackdropState {
         // Con "Foto" el fondo es el mismo para todas las apps; sin foto, el color de la app.
-        if (style.mode == BackdropMode.PHOTO) photo.load()?.let { return BackdropState.Ready(PHOTO_PACKAGE, it) }
+        if (style.mode == BackdropMode.PHOTO) photo.load(style.photoSlot)?.let { return BackdropState.Ready(PHOTO_PACKAGE, it) }
         val key = backdropKey(pkg, style)
         cache[key]?.let { return it }
         return try {
