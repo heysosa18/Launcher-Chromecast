@@ -70,6 +70,8 @@ data class HomeSettings(
     val backdropMode: BackdropMode = BackdropMode.PHOTO,
     val backdropIntensity: BackdropIntensity = BackdropIntensity.NORMAL,
     val showContinueWatching: Boolean = true,
+    /** Solo lo visto en este dispositivo ([LocalWatch]), no lo de toda la cuenta. */
+    val continueLocalOnly: Boolean = true,
     val showRecommendations: Boolean = true,
     val homeLongPress: HomeLongPressAction = HomeLongPressAction.SYSTEM_SETTINGS,
     val font: AppFont = AppFont.LEXEND,
@@ -84,6 +86,7 @@ data class HomeSettings(
         K_BACKDROP to backdropMode.key,
         K_INTENSITY to backdropIntensity.key,
         K_CONTINUE to showContinueWatching.toString(),
+        K_CONTINUE_LOCAL to continueLocalOnly.toString(),
         K_RECOMMEND to showRecommendations.toString(),
         K_LONG_PRESS to homeLongPress.key,
         K_FONT to font.key,
@@ -99,6 +102,7 @@ data class HomeSettings(
         private const val K_BACKDROP = "backdrop_mode"
         private const val K_INTENSITY = "backdrop_intensity"
         private const val K_CONTINUE = "show_continue_watching"
+        private const val K_CONTINUE_LOCAL = "continue_local_only"
         private const val K_RECOMMEND = "show_recommendations"
         private const val K_LONG_PRESS = "home_long_press"
         private const val K_FONT = "font"
@@ -116,6 +120,7 @@ data class HomeSettings(
                 backdropMode = raw[K_BACKDROP].toEnum(d.backdropMode),
                 backdropIntensity = raw[K_INTENSITY].toEnum(d.backdropIntensity),
                 showContinueWatching = raw[K_CONTINUE].toBool(d.showContinueWatching),
+                continueLocalOnly = raw[K_CONTINUE_LOCAL].toBool(d.continueLocalOnly),
                 showRecommendations = raw[K_RECOMMEND].toBool(d.showRecommendations),
                 homeLongPress = raw[K_LONG_PRESS].toEnum(d.homeLongPress),
                 font = raw[K_FONT].toEnum(d.font),

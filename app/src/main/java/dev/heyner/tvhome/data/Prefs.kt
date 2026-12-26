@@ -48,11 +48,29 @@ class Prefs(context: Context) {
     private fun readResume(p: Preferences) =
         ResumePrefs(p[RESUME_BLOCKED].orEmpty(), decodeDismissed(p[RESUME_DISMISSED].orEmpty()))
 
+    /** Lo visto en este dispositivo ([LocalWatch]). No entra en la copia de seguridad: es de esta TV. */
+    val localWatch: Flow<LocalWatch> = store.data.map(::readLocalWatch)
+
+    suspend fun updateLocalWatch(transform: (LocalWatch) -> LocalWatch) {
+        store.edit { p ->
+            val current = readLocalWatch(p)
+            val next = transform(current)
+            if (next == current) return@edit
+            p[WATCH_SESSIONS] = encodeSessions(next.sessions)
+            p[WATCH_SEEN] = encodeDismissed(next.seen)
+        }
+    }
+
+    private fun readLocalWatch(p: Preferences) =
+        LocalWatch(decodeSessions(p[WATCH_SESSIONS].orEmpty()), decodeDismissed(p[WATCH_SEEN].orEmpty()))
+
     private companion object {
         val ORDER = stringPreferencesKey("order")
         val HIDDEN = stringSetPreferencesKey("hidden")
         val RESUME_BLOCKED = stringSetPreferencesKey("resume_blocked")
         val RESUME_DISMISSED = stringSetPreferencesKey("resume_dismissed")
+        val WATCH_SESSIONS = stringSetPreferencesKey("watch_sessions")
+        val WATCH_SEEN = stringSetPreferencesKey("watch_seen")
         const val SEP = ","
     }
 }

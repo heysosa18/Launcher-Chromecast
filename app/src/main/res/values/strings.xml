@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">HeynerTV</string>
     <string name="home_service_label">HeynerTV: botón Home</string>
-    <string name="home_service_description">Abre HeynerTV al pulsar el botón Home del control. No lee el contenido de la pantalla.</string>
+    <string name="home_service_description">Abre HeynerTV al pulsar el botón Home del control y anota qué app está abierta, para que Seguir viendo muestre solo lo visto en esta TV. No lee el contenido de la pantalla ni envía nada fuera.</string>
 
     <!--
         Desde aquí, textos que solo usan los composables. Las etiquetas que devuelven funciones

@@ -25,6 +25,7 @@ import dev.heyner.tvhome.data.Prefs
 import dev.heyner.tvhome.data.HomeSettings
 import dev.heyner.tvhome.data.NetworkState
 import dev.heyner.tvhome.data.SettingsStore
+import dev.heyner.tvhome.data.confirmSeen
 import dev.heyner.tvhome.data.continueWatching
 import dev.heyner.tvhome.data.dismiss
 import dev.heyner.tvhome.data.setBlocked
@@ -126,8 +127,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** "Seguir viendo" de todas las apps visibles, para la fila de abajo; vacía si está apagada. */
     val resume: StateFlow<List<ContentItem>> =
-        combine(tvContent.content, _apps, settingsStore.settings, prefs.resume) { r, apps, s, p ->
-            if (s.showContinueWatching) resumeItems(r, apps.map { it.packageName }, p) else emptyList()
+        combine(tvContent.content, _apps, settingsStore.settings, prefs.resume, prefs.localWatch) { r, apps, s, p, local ->
+            if (!s.showContinueWatching) return@combine emptyList()
+            resumeItems(r, apps.map { it.packageName }, p, local.takeIf { s.continueLocalOnly })
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Apps del dock para el diálogo "Apps en Seguir viendo". */
@@ -236,6 +238,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 .collect { _backdrop.value = it }
         }
         pregenerateFirstBackdrop()
+        // Recuerda lo visto aquí en cuanto la app lo publica.
+        viewModelScope.launch {
+            combine(tvContent.content, prefs.localWatch, prefs.resume) { r, local, p -> Triple(continueWatching(r), local, p) }
+                .collect { (published, local, p) ->
+                    if (confirmSeen(local, published, p) != local) prefs.updateLocalWatch { confirmSeen(it, published, p) }
+                }
+        }
         // Precarga las imágenes del dock en su orden; una lista nueva corta la anterior.
         viewModelScope.launch {
             _apps.collectLatest { list -> list.forEach { artCache.get(it) } }

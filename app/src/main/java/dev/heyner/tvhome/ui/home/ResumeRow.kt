@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import dev.heyner.tvhome.data.LocalWatch
 import dev.heyner.tvhome.data.MAX_ITEMS_PER_SECTION
 import dev.heyner.tvhome.data.ResumePrefs
 import dev.heyner.tvhome.data.continueWatching
@@ -32,17 +33,24 @@ import dev.heyner.tvhome.data.isDismissed
 import dev.heyner.tvhome.data.model.ContentItem
 import dev.heyner.tvhome.data.model.TvContentResult
 import dev.heyner.tvhome.data.resumeKey
+import dev.heyner.tvhome.data.watchedHere
 import dev.heyner.tvhome.ui.theme.Overscan
 import kotlinx.coroutines.launch
 
 /**
  * "Seguir viendo" de todas las apps de [visible], de lo más reciente a lo más antiguo, sin las
- * apps ni los títulos que el usuario quitó ([prefs]).
+ * apps ni los títulos que el usuario quitó ([prefs]). Con [local], solo lo visto en este dispositivo.
  */
-fun resumeItems(result: TvContentResult?, visible: Collection<String>, prefs: ResumePrefs = ResumePrefs()): List<ContentItem> {
+fun resumeItems(
+    result: TvContentResult?,
+    visible: Collection<String>,
+    prefs: ResumePrefs = ResumePrefs(),
+    local: LocalWatch? = null,
+): List<ContentItem> {
     val shown = visible.toSet() - prefs.blocked
     return continueWatching(result)
         .filter { it.packageName in shown && !isDismissed(prefs, it) }
+        .filter { local == null || watchedHere(local, it) }
         .sortedByDescending { it.lastEngagementMillis }
         .take(MAX_ITEMS_PER_SECTION)
 }

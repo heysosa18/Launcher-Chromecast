@@ -1,12 +1,14 @@
 package dev.heyner.tvhome.ui.home
 
 import dev.heyner.tvhome.data.CONTINUE_WATCHING_TITLE
+import dev.heyner.tvhome.data.LocalWatch
 import dev.heyner.tvhome.data.MAX_ITEMS_PER_SECTION
 import dev.heyner.tvhome.data.model.AppContent
 import dev.heyner.tvhome.data.model.ContentItem
 import dev.heyner.tvhome.data.model.ContentSection
 import dev.heyner.tvhome.data.model.TvContentResult
 import dev.heyner.tvhome.data.ResumePrefs
+import dev.heyner.tvhome.data.WatchSession
 import dev.heyner.tvhome.data.continueWatching
 import dev.heyner.tvhome.data.decodeDismissed
 import dev.heyner.tvhome.data.dismiss
@@ -58,6 +60,13 @@ class ResumeRowTest {
         val prefs = setBlocked(ResumePrefs(), "a", true)
         assertEquals(listOf("3"), resumeItems(content, listOf("a", "b"), prefs).map { it.id })
         assertEquals(ResumePrefs(), setBlocked(prefs, "a", false))
+    }
+
+    @Test
+    fun soloLoVistoEnEstaTv() {
+        val local = LocalWatch(sessions = listOf(WatchSession("a", 9, 20)), seen = mapOf("b|intent:3" to 1L))
+        assertEquals(listOf("1", "3"), resumeItems(content, listOf("a", "b", "c"), local = local).map { it.id })
+        assertEquals(emptyList<ContentItem>(), resumeItems(content, listOf("a", "b", "c"), local = LocalWatch()))
     }
 
     @Test
