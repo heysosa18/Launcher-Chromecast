@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.R
+import dev.heyner.tvhome.ask.ApiKeyActivity
 import dev.heyner.tvhome.data.resumeKey
 import dev.heyner.tvhome.data.BackdropMode
 import dev.heyner.tvhome.data.AppArt
@@ -350,6 +351,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
             onImport = viewModel::importBackup,
             onOpenApps = { showSettings = false; showAppsDialog = true },
             onOpenResumeApps = { showSettings = false; showResumeApps = true },
+            onOpenKey = { context.startActivity(ApiKeyActivity.intent(context, it)) },
             onDismiss = {
                 showSettings = false
                 runCatching { settingsFocus.requestFocus() }

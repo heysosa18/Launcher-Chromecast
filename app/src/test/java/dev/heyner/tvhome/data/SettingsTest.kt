@@ -66,6 +66,7 @@ class SettingsTest {
             font = AppFont.FIGTREE,
             showAppName = true,
             showDate = false,
+            claudeVoice = ClaudeVoice.KORE,
         )
         assertEquals(s, HomeSettings.fromMap(s.toMap()))
     }
@@ -89,7 +90,7 @@ class SettingsTest {
                 "font" to "lexend",
                 "show_app_name" to "false",
                 "show_date" to "true",
-
+                "claude_voice" to "aoede",
             ),
             HomeSettings().toMap(),
         )
@@ -136,6 +137,13 @@ class SettingsTest {
         assertEquals(PosterHeight.NORMAL, s.posterHeight)
         assertEquals(BackdropMode.APP_COLOR, s.backdropMode)
         assertEquals(false, s.showDate)
+    }
+
+    // [label] va en el nombre de la voz de la API: solo voces femeninas (decisión del usuario).
+    @Test
+    fun vocesDeClaude() {
+        assertEquals(14, ClaudeVoice.entries.size)
+        assertTrue(ClaudeVoice.entries.all { it.key == it.label.lowercase() })
     }
 
     @Test
