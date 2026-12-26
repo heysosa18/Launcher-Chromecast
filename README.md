@@ -13,6 +13,7 @@ Qué hace:
 - Reloj y engranaje: OK abre Ajustes del sistema; mantener OK abre un menú: "Ajustes de HeynerTV", "Ajustes del sistema" y "Orden y apps visibles"; si Home no está asignado a HeynerTV, también "Asignar el botón Home" (abre Accesibilidad).
 - Ajustes de HeynerTV: tamaño del dock, nombre de la app enfocada en la barra superior, altura de pósters, zoom al enfocar, tipo de letra (Lexend de fábrica; también Outfit, Nunito, Figtree, Atkinson Hyperlegible Next o la del sistema), reloj (sistema / 12 h / 24 h / oculto), fecha junto al reloj, fondo (foto, color de la app o negro), cada cuánto cambia la foto y su intensidad, mostrar "Seguir viendo", recomendaciones y qué apps aparecen en "Seguir viendo", y qué hace mantener Home. OK o › cambia el valor, ‹ vuelve al anterior; el home cambia en vivo detrás del panel. "Restablecer" vuelve a los valores de fábrica. "Exportar copia" e "Importar copia" guardan y restauran orden, ocultas y ajustes (ver [Copia de seguridad](#copia-de-seguridad)).
 - El botón Home del control abre HeynerTV (servicio de accesibilidad propio, como Projectivy). Mantener Home hace lo que elijas en Ajustes (por defecto, abre los Ajustes del sistema).
+- **Preguntar a Claude** (icono de micrófono): preguntas por voz y lees la respuesta; si habla de títulos, salen con póster, plataforma y un acceso a la app (ver [Preguntar a Claude](#preguntar-a-claude)).
 
 ### Novedades de 1.3.0
 
@@ -75,6 +76,14 @@ powershell -ExecutionPolicy Bypass -File scripts\wallpaper.ps1 <imagen> [<imagen
 ```
 
 Añade las imágenes (JPG, PNG o WebP; ideal 1920x1080) a la carpeta de HeynerTV en la TV; con `-Replace` borra antes las que hubiera. Se usan con el ajuste **Fondo → Foto**; si no hay ninguna, se ve el color de la app. Con varias, **Cambiar foto** elige cada cuánto rotan (1, 3, 6, 12 o 24 h, o nunca; 3 h de fábrica). No guardes en este repositorio imágenes con derechos de autor.
+
+### Preguntar a Claude
+
+Necesita una API key de Claude (de pago por uso) y, para saber dónde se ve cada título, una clave gratuita de TMDB. Se ponen en Ajustes de HeynerTV, se guardan cifradas en la TV y no entran en "Exportar copia". Para enviarlas desde el portapapeles del PC, abre en la TV la pantalla de la clave y ejecuta `scripts\send-key.ps1`.
+
+La voz la transcribe el reconocimiento de la TV (Google); el texto de la pregunta va a Anthropic y los títulos buscados, a TMDB. HeynerTV no guarda preguntas ni respuestas.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Datos de disponibilidad: JustWatch.
 
 ### Copia de seguridad
 

@@ -12,18 +12,23 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Clave pegada con espacios o saltos de línea ya quitados; null si no parece una API key de Claude. */
-fun cleanApiKey(raw: String): String? =
-    raw.filterNot { it.isWhitespace() }.takeIf { KEY_FORMAT.matches(it) }
+/** Servicios con clave propia. [prefs] y [alias] no se cambian: se perdería la clave guardada. */
+enum class KeyKind(val prefs: String, val alias: String, private val format: Regex) {
+    CLAUDE("claude_key", "claude_api_key", Regex("sk-ant-[A-Za-z0-9_-]{10,}")),
 
-private val KEY_FORMAT = Regex("sk-ant-[A-Za-z0-9_-]{10,}")
+    /** Clave corta (v3) o token de lectura (v4) de TMDB. */
+    TMDB("tmdb_key", "tmdb_api_key", Regex("[0-9a-f]{32}|eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+"));
+
+    /** Clave pegada sin espacios ni saltos de línea; null si no tiene el formato de este servicio. */
+    fun clean(raw: String): String? = raw.filterNot { it.isWhitespace() }.takeIf { format.matches(it) }
+}
 
 /**
- * API key de Claude, cifrada con una clave de Android Keystore que no sale del equipo.
+ * Clave de un servicio, cifrada con una clave de Android Keystore que no sale del equipo.
  * Queda fuera de "Exportar copia" (ver data/Backup.kt) y nunca se escribe en el log.
  */
-class ApiKeyStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("claude_key", Context.MODE_PRIVATE)
+class ApiKeyStore(context: Context, private val kind: KeyKind) {
+    private val prefs = context.applicationContext.getSharedPreferences(kind.prefs, Context.MODE_PRIVATE)
 
     fun hasKey(): Boolean = prefs.contains(VALUE)
 
@@ -60,8 +65,8 @@ class ApiKeyStore(context: Context) {
 
     private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
-        (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        (store.getKey(kind.alias, null) as? SecretKey)?.let { return it }
+        val spec = KeyGenParameterSpec.Builder(kind.alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
@@ -72,7 +77,6 @@ class ApiKeyStore(context: Context) {
     private companion object {
         const val TAG = "ApiKeyStore"
         const val PROVIDER = "AndroidKeyStore"
-        const val ALIAS = "claude_api_key"
         const val VALUE = "value"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12

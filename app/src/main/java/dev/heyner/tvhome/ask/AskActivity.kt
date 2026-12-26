@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import dev.heyner.tvhome.R
+import dev.heyner.tvhome.data.AppsRepository
+import dev.heyner.tvhome.data.gridApps
 import dev.heyner.tvhome.ui.theme.TvHomeTheme
 import java.time.LocalDate
 import java.util.Locale
@@ -24,10 +27,14 @@ import kotlinx.coroutines.launch
 sealed interface AskState {
     data object Idle : AskState
     data object NeedsKey : AskState
-    data class Thinking(val question: String) : AskState
-    data class Answered(val question: String, val answer: String) : AskState
-    /** [message] es el id de un string. */
-    data class Problem(val question: String?, val message: Int) : AskState
+    /** [searching]: está consultando catálogos. */
+    data class Thinking(val question: String, val searching: Boolean = false) : AskState
+
+    /** [notice] es el id de un aviso, o null. */
+    data class Answered(val question: String, val answer: String, val titles: List<FoundTitle>, val notice: Int?) : AskState
+
+    /** [message] es el id de un string; [status], el código HTTP si ayuda a entender el fallo. */
+    data class Problem(val question: String?, val message: Int, val status: Int? = null) : AskState
 }
 
 /**
@@ -36,7 +43,9 @@ sealed interface AskState {
  */
 class AskActivity : ComponentActivity() {
     private var state by mutableStateOf<AskState>(AskState.Idle)
-    private val keys by lazy { ApiKeyStore(this) }
+    private var hasCatalog by mutableStateOf(false)
+    private val keys by lazy { ApiKeyStore(this, KeyKind.CLAUDE) }
+    private val tmdbKeys by lazy { ApiKeyStore(this, KeyKind.TMDB) }
     private var asking: Job? = null
 
     private val speech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -52,7 +61,13 @@ class AskActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             TvHomeTheme {
-                AskScreen(state = state, onAsk = ::listen, onEnterKey = ::enterKey)
+                AskScreen(
+                    state = state,
+                    hasCatalog = hasCatalog,
+                    onAsk = ::listen,
+                    onEnterKey = { startActivity(ApiKeyActivity.intent(this, it)) },
+                    onOpenApp = ::openApp,
+                )
             }
         }
         if (savedInstanceState == null) listen()
@@ -60,10 +75,33 @@ class AskActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        hasCatalog = tmdbKeys.hasKey()
         if (state == AskState.NeedsKey && keys.hasKey()) state = AskState.Idle
     }
 
-    private fun enterKey() = startActivity(Intent(this, ApiKeyActivity::class.java))
+    private fun openApp(app: WatchApp) {
+        val launch = packageManager.getLeanbackLaunchIntentForPackage(app.packageName)
+            ?: packageManager.getLaunchIntentForPackage(app.packageName)
+        try {
+            startActivity(launch ?: throw ActivityNotFoundException())
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, getString(R.string.ask_app_failed, app.label), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Catálogos del país de la TV, con la app instalada de cada título. null sin clave de TMDB. */
+    private fun lookup(): TitleLookup? {
+        val key = tmdbKeys.read() ?: return null
+        val locale = Locale.getDefault()
+        // TMDB apenas tiene fichas en es-CO, es-AR…: para América se usa su español de México.
+        val language = if (locale.language == "es" && locale.country != "ES") "es-MX" else locale.toLanguageTag()
+        val tmdb = TmdbClient(client.http, key, locale.country, language)
+        val repository = AppsRepository(this)
+        return TitleLookup { queries ->
+            val installed = gridApps(repository.loadInstalled(), repository.loadMobile()).map { WatchApp(it.packageName, it.label) }
+            tmdb.find(queries).map { it.copy(app = matchApp(it.streaming, installed)) }
+        }
+    }
 
     private fun listen() {
         asking?.cancel()
@@ -97,12 +135,24 @@ class AskActivity : ComponentActivity() {
         }
         state = AskState.Thinking(question)
         asking = lifecycleScope.launch {
-            val system = systemPrompt(LocalDate.now().toString(), Locale.getDefault().displayCountry)
-            state = when (val result = client.ask(key, question, system)) {
-                is AskResult.Answer -> AskState.Answered(question, result.text)
-                is AskResult.Failed -> AskState.Problem(question, messageFor(result.reason))
+            val lookup = lookup()
+            val system = systemPrompt(LocalDate.now().toString(), Locale.getDefault().displayCountry, lookup != null)
+            val result = client.ask(key, question, system, lookup) { state = AskState.Thinking(question, searching = true) }
+            state = when (result) {
+                is AskResult.Answer -> AskState.Answered(question, result.text, result.titles, noticeFor(result.catalogError))
+                is AskResult.Failed -> AskState.Problem(
+                    question,
+                    messageFor(result.reason),
+                    result.status.takeIf { result.reason == AskError.OTHER },
+                )
             }
         }
+    }
+
+    private fun noticeFor(error: CatalogException?): Int? = when (error?.badKey) {
+        null -> null
+        true -> R.string.ask_tmdb_bad_key
+        false -> R.string.ask_tmdb_down
     }
 
     private fun messageFor(error: AskError): Int = when (error) {

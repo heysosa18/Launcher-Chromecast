@@ -45,6 +45,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.DenseListItem
 import androidx.tv.material3.Text
 import dev.heyner.tvhome.R
+import dev.heyner.tvhome.ask.KeyKind
 import dev.heyner.tvhome.data.HomeSettings
 import dev.heyner.tvhome.ui.theme.TvHomeColors
 import dev.heyner.tvhome.ui.theme.fontFamilyFor
@@ -67,7 +68,7 @@ fun SettingsPanel(
     onImport: suspend () -> ImportResult,
     onOpenApps: () -> Unit,
     onOpenResumeApps: () -> Unit,
-    onOpenClaudeKey: () -> Unit,
+    onOpenKey: (KeyKind) -> Unit,
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -154,11 +155,15 @@ fun SettingsPanel(
                         headlineContent = { Text(stringResource(R.string.settings_apps_order)) },
                     )
                 }
-                item(key = "claude-key") {
+                items(KeyKind.entries, key = { "key-" + it.name }) { kind ->
+                    val label = when (kind) {
+                        KeyKind.CLAUDE -> R.string.settings_claude_key
+                        KeyKind.TMDB -> R.string.settings_tmdb_key
+                    }
                     DenseListItem(
                         selected = false,
-                        onClick = onOpenClaudeKey,
-                        headlineContent = { Text(stringResource(R.string.settings_claude_key)) },
+                        onClick = { onOpenKey(kind) },
+                        headlineContent = { Text(stringResource(label)) },
                     )
                 }
                 item(key = "section-" + SettingSection.BACKUP.name) { SectionTitle(SettingSection.BACKUP) }

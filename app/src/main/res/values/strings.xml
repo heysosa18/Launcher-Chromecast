@@ -71,6 +71,23 @@
     <string name="ask_network">No se pudo conectar con Claude. Revisa el internet.</string>
     <string name="ask_refused">Claude no puede responder esa pregunta.</string>
     <string name="ask_failed">Algo falló al preguntar. Inténtalo otra vez.</string>
+    <string name="ask_searching">Buscando dónde verlo…</string>
+    <string name="ask_status">%1$s (código %2$d)</string>
+    <string name="ask_enter_tmdb_key">Activar catálogos</string>
+    <string name="ask_open_app">Abrir %1$s</string>
+    <string name="ask_not_installed">%1$s · no instalada</string>
+    <string name="ask_paid">Alquiler o compra: %1$s</string>
+    <string name="ask_nowhere">No está en streaming aquí</string>
+    <string name="ask_app_failed">No se pudo abrir %1$s</string>
+    <string name="ask_source">Datos: TMDB · Disponibilidad: JustWatch</string>
+    <string name="ask_tmdb_bad_key">TMDB no aceptó su clave, así que la plataforma puede no ser correcta. Revísala en Ajustes de HeynerTV.</string>
+    <string name="ask_tmdb_down">No se pudo consultar el catálogo: la plataforma puede no ser correcta.</string>
+    <string name="settings_tmdb_key">Clave de TMDB (catálogos)…</string>
+    <string name="tmdb_key_title">Clave de TMDB</string>
+    <string name="tmdb_key_help">Sirve para saber en qué plataforma está cada título. Es gratis en themoviedb.org → Ajustes → API. Vale la clave corta o el token de lectura.</string>
+    <string name="tmdb_key_hint">Clave o token</string>
+    <string name="tmdb_key_invalid">Eso no parece una clave de TMDB.</string>
+    <string name="tmdb_credits" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilidad: JustWatch.</string>
     <string name="settings_claude_key">API key de Claude…</string>
     <string name="claude_key_title">API key de Claude</string>
     <string name="claude_key_help">Escríbela aquí o pégala desde el celular con el control de la app Google TV. Se guarda cifrada solo en esta TV y no entra en «Exportar copia».</string>

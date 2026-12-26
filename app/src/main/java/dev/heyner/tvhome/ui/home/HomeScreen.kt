@@ -351,7 +351,7 @@ fun HomeScreen(viewModel: HomeViewModel) {
             onImport = viewModel::importBackup,
             onOpenApps = { showSettings = false; showAppsDialog = true },
             onOpenResumeApps = { showSettings = false; showResumeApps = true },
-            onOpenClaudeKey = { context.startActivity(Intent(context, ApiKeyActivity::class.java)) },
+            onOpenKey = { context.startActivity(ApiKeyActivity.intent(context, it)) },
             onDismiss = {
                 showSettings = false
                 runCatching { settingsFocus.requestFocus() }
