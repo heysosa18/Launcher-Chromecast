@@ -236,6 +236,7 @@ fun SettingsPanel(
 private fun VoiceSample(voice: ClaudeVoice) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val sampleText = stringResource(R.string.voice_sample)
     // Se crea con la primera muestra: antes no hay que pausar lo que esté sonando.
     var output by remember { mutableStateOf<VoiceOutput?>(null) }
     var last by remember { mutableStateOf(voice) }
@@ -249,7 +250,7 @@ private fun VoiceSample(voice: ClaudeVoice) {
             return@LaunchedEffect
         }
         val current = output ?: VoiceOutput(context, scope) { }.also { output = it }
-        current.sample(context.getString(R.string.voice_sample), voice.label) {
+        current.sample(sampleText, voice.label) {
             Toast.makeText(context, R.string.voice_sample_failed, Toast.LENGTH_LONG).show()
         }
     }
