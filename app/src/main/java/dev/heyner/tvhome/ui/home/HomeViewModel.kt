@@ -45,6 +45,9 @@ import dev.heyner.tvhome.ui.backdrop.BackdropState
 import dev.heyner.tvhome.ui.backdrop.BackdropStyle
 import dev.heyner.tvhome.ui.backdrop.PhotoBackdrop
 import dev.heyner.tvhome.ui.backdrop.backdropStates
+import dev.heyner.tvhome.ui.backdrop.photoSlots
+import java.util.TimeZone
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -60,8 +63,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = AppsRepository(app)
     private val network = NetworkState(app)
@@ -156,7 +162,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Imagen de [app] si ya está en caché, sin esperar. */
     fun peekArt(app: AppEntry): AppArt? = artCache.peek(app)
 
-    private val backdrops = BackdropRepository(PhotoBackdrop { externalFile(PhotoBackdrop.FILE) })
+    private val backdrops = BackdropRepository(PhotoBackdrop { getApplication<Application>().getExternalFilesDir(null) })
+    private val visible = MutableStateFlow(true)
     private val _backdrop = MutableStateFlow<BackdropState>(BackdropState.Default)
 
     /** Fondo de la app enfocada, con debounce de 400 ms; un cambio de foco cancela la generación. */
@@ -271,9 +278,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Estilo del fondo según los ajustes guardados (espera a leerlos). */
+    /** Estilo del fondo según los ajustes guardados (espera a leerlos) y el turno de la foto. */
     private fun backdropStyle(): Flow<BackdropStyle> =
-        settingsStore.settings.map { BackdropStyle(it.backdropMode, it.backdropIntensity) }.distinctUntilChanged()
+        combine(settingsStore.settings, visible) { s, shown -> s to shown }
+            .flatMapLatest { (s, shown) ->
+                // Oculta no cambia de foto; al volver a la pantalla se pone al día.
+                if (!shown) return@flatMapLatest emptyFlow()
+                val hours = if (s.backdropMode == BackdropMode.PHOTO) s.photoRotation.hours else 0
+                photoSlots(hours) { System.currentTimeMillis().let { it + TimeZone.getDefault().getOffset(it) } }
+                    .map { BackdropStyle(s.backdropMode, s.backdropIntensity, it) }
+            }
+            .distinctUntilChanged()
 
     /** Relee TvProvider (al iniciar y cuando se concede el permiso). */
     fun reloadContent() {
@@ -281,7 +296,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** ¿HeynerTV está en pantalla? Oculta no relee TvProvider. */
-    fun setVisible(visible: Boolean) = tvContent.setActive(visible)
+    fun setVisible(visible: Boolean) {
+        this.visible.value = visible
+        tvContent.setActive(visible)
+    }
 
     fun reload() {
         viewModelScope.launch {

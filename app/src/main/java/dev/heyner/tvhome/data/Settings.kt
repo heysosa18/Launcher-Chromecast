@@ -42,6 +42,11 @@ enum class BackdropMode(override val key: String) : Keyed {
     PHOTO("photo"),
 }
 
+/** Cada cuántas horas cambia la foto de fondo si hay varias; 0 = siempre la primera. */
+enum class PhotoRotation(override val key: String, val hours: Int) : Keyed {
+    OFF("off", 0), H1("h1", 1), H3("h3", 3), H6("h6", 6), H12("h12", 12), H24("h24", 24),
+}
+
 enum class BackdropIntensity(override val key: String, val topFactor: Float, val midFactor: Float) : Keyed {
     SOFT("soft", 0.50f, 0.25f),
     NORMAL("normal", 0.65f, 0.35f),
@@ -68,6 +73,7 @@ data class HomeSettings(
     val focusScale: FocusScale = FocusScale.NORMAL,
     val clockMode: ClockMode = ClockMode.SYSTEM,
     val backdropMode: BackdropMode = BackdropMode.PHOTO,
+    val photoRotation: PhotoRotation = PhotoRotation.H3,
     val backdropIntensity: BackdropIntensity = BackdropIntensity.NORMAL,
     val showContinueWatching: Boolean = true,
     /** Solo lo visto en este dispositivo ([LocalWatch]), no lo de toda la cuenta. */
@@ -84,6 +90,7 @@ data class HomeSettings(
         K_SCALE to focusScale.key,
         K_CLOCK to clockMode.key,
         K_BACKDROP to backdropMode.key,
+        K_ROTATION to photoRotation.key,
         K_INTENSITY to backdropIntensity.key,
         K_CONTINUE to showContinueWatching.toString(),
         K_CONTINUE_LOCAL to continueLocalOnly.toString(),
@@ -100,6 +107,7 @@ data class HomeSettings(
         private const val K_SCALE = "focus_scale"
         private const val K_CLOCK = "clock_mode"
         private const val K_BACKDROP = "backdrop_mode"
+        private const val K_ROTATION = "photo_rotation"
         private const val K_INTENSITY = "backdrop_intensity"
         private const val K_CONTINUE = "show_continue_watching"
         private const val K_CONTINUE_LOCAL = "continue_local_only"
@@ -118,6 +126,7 @@ data class HomeSettings(
                 focusScale = raw[K_SCALE].toEnum(d.focusScale),
                 clockMode = raw[K_CLOCK].toEnum(d.clockMode),
                 backdropMode = raw[K_BACKDROP].toEnum(d.backdropMode),
+                photoRotation = raw[K_ROTATION].toEnum(d.photoRotation),
                 backdropIntensity = raw[K_INTENSITY].toEnum(d.backdropIntensity),
                 showContinueWatching = raw[K_CONTINUE].toBool(d.showContinueWatching),
                 continueLocalOnly = raw[K_CONTINUE_LOCAL].toBool(d.continueLocalOnly),

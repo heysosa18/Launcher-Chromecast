@@ -20,7 +20,7 @@ class SettingsRowsTest {
     fun ordenDeLasFilasPorSeccion() {
         assertEquals(
             listOf(
-                "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Fondo", "Intensidad del fondo",
+                "Tamaño del dock", "Altura de pósters", "Zoom al enfocar", "Tipo de letra", "Fondo", "Cambiar foto", "Intensidad del fondo",
                 "Nombre de la app", "Reloj", "Fecha", "Seguir viendo", "Solo lo visto en esta TV", "Recomendaciones", "Mantener HOME",
             ),
             SettingRow.entries.map { it.label },
@@ -94,7 +94,14 @@ class SettingsRowsTest {
         assertTrue(isEnabled(d, SettingRow.BACKDROP_INTENSITY))
         assertFalse(isEnabled(d.copy(backdropMode = BackdropMode.BLACK), SettingRow.BACKDROP_INTENSITY))
         assertFalse(isEnabled(d.copy(backdropMode = BackdropMode.PHOTO), SettingRow.BACKDROP_INTENSITY))
-        assertTrue(SettingRow.entries.filter { it != SettingRow.BACKDROP_INTENSITY }.all { isEnabled(d.copy(backdropMode = BackdropMode.BLACK), it) })
+        assertTrue((SettingRow.entries - SettingRow.BACKDROP_INTENSITY - SettingRow.PHOTO_ROTATION).all { isEnabled(d.copy(backdropMode = BackdropMode.BLACK), it) })
+    }
+
+    @Test
+    fun cambiarFotoSoloAplicaConFoto() {
+        assertFalse(isEnabled(d, SettingRow.PHOTO_ROTATION))
+        assertTrue(isEnabled(d.copy(backdropMode = BackdropMode.PHOTO), SettingRow.PHOTO_ROTATION))
+        assertEquals("Cada 3 h", valueLabel(d, SettingRow.PHOTO_ROTATION))
     }
 
     @Test
