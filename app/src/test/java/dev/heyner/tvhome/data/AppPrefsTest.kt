@@ -50,11 +50,11 @@ class AppPrefsTest {
     }
 
     @Test
-    fun appNuevaApareceOcultaAlFinal() {
+    fun appNuevaApareceVisibleAlFinal() {
         val r = reconcile(abc, installed = listOf("a", "x", "b", "c", "nueva"))
         assertEquals(listOf("a", "x", "b", "c", "nueva"), r.order)
-        assertTrue("nueva" in r.hidden)
-        assertEquals(listOf("a", "b", "c"), visiblePackages(r))
+        assertEquals(setOf("x"), r.hidden) // las que ya estaban ocultas siguen ocultas
+        assertEquals(listOf("a", "b", "c", "nueva"), visiblePackages(r))
     }
 
     // Prueba 4 del plan: primera ejecución sin preferencias → los 8 por defecto en su orden.

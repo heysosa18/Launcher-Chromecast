@@ -105,9 +105,13 @@ fun HomeScreen(viewModel: HomeViewModel) {
     val appFocus = remember { mutableMapOf<String, FocusRequester>() }
     val requesterFor: (String) -> FocusRequester = { pkg -> appFocus.getOrPut(pkg) { FocusRequester() } }
 
+    // Estado de la fila elevado aquí para que no se pierda la posición al salir del dock.
+    val rowState = rememberLazyListState()
+
     val returnToDock: () -> FocusRequester = {
-        // La misma app que tenía el foco (o la primera, p. ej. si la desinstalaron).
-        dockReturnPackage(viewModel.focusedPackage.value, apps.map { it.packageName })
+        // La misma app que tenía el foco (o la primera en pantalla, p. ej. si la desinstalaron).
+        val onScreen = rowState.layoutInfo.visibleItemsInfo.map { it.key }
+        dockReturnPackage(viewModel.focusedPackage.value, apps.map { it.packageName }, onScreen)
             ?.let(requesterFor) ?: FocusRequester.Default
     }
     // App que la tira muestra de verdad (tras el fundido). Sin estado de Compose: no recompone.
@@ -159,9 +163,6 @@ fun HomeScreen(viewModel: HomeViewModel) {
             }
         }
     }
-
-    // Estado de la fila elevado aquí para que no se pierda la posición al salir del dock.
-    val rowState = rememberLazyListState()
 
     // Home estando en TvHome: se cierran menús y paneles, la fila vuelve al inicio y el foco a la
     // primera app. La tira sigue sola: cambia a la de la primera app, o (si ya era esa) vuelve al inicio al perder el foco.

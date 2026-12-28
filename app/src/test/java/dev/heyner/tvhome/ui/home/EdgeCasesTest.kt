@@ -29,4 +29,17 @@ class EdgeCasesTest {
         assertEquals("a", dockReturnPackage(null, visible))
         assertNull(dockReturnPackage("gone", emptyList()))
     }
+
+    // Con la fila desplazada, la primera app no está compuesta y no puede recibir el foco.
+    @Test
+    fun uninstalledFocusedAppReturnsToOneOnScreen() {
+        val visible = listOf("a", "b", "c", "d", "e")
+        val onScreen = listOf("c", "d", "e", ":apps")
+        assertEquals("c", dockReturnPackage("gone", visible, onScreen))
+        assertEquals("d", dockReturnPackage("d", visible, onScreen))
+        // La fila aún no se ha medido sin la app desinstalada.
+        assertEquals("c", dockReturnPackage("gone", visible, listOf("gone") + onScreen))
+        // Solo se ve la tarjeta "Apps", o nada todavía.
+        assertEquals("a", dockReturnPackage("gone", visible, listOf(":apps")))
+    }
 }
