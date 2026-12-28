@@ -134,10 +134,12 @@ enum class FocusArea { Dock, Shelf, Settings, Resume }
 
 /**
  * A qué app del dock vuelve el foco: la que lo tenía si sigue en la fila; si no (desinstalada
- * u oculta mientras tenía el foco), la primera. null si la fila está vacía.
+ * u oculta mientras tenía el foco), la primera de las que están en pantalla ([onScreen], claves
+ * de la fila): una tarjeta fuera de pantalla no está compuesta y no puede recibir el foco.
+ * null si la fila está vacía.
  */
-fun dockReturnPackage(focused: String?, visible: List<String>): String? =
-    focused?.takeIf { it in visible } ?: visible.firstOrNull()
+fun dockReturnPackage(focused: String?, visible: List<String>, onScreen: List<Any> = visible): String? =
+    focused?.takeIf { it in visible } ?: visible.firstOrNull { it in onScreen } ?: visible.firstOrNull()
 
 /**
  * Dónde está el foco. [focusedPackage] solo cambia con el foco en el dock: en la tira, la

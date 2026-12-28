@@ -51,10 +51,11 @@ fun decodeBackup(text: String): Backup? {
 }
 
 /**
- * Orden de la copia ajustado a las apps instaladas ahora ([reconcile]). null si ninguna app
+ * Orden de la copia ajustado a las apps instaladas ahora ([reconcile]); las que no están en la
+ * copia quedan ocultas. null si ninguna app
  * visible de la copia está instalada (copia de otro equipo): no se deja la fila vacía.
  */
 fun restoredPrefs(apps: AppPrefs, installed: List<String>): AppPrefs? =
-    reconcile(apps, installed).takeIf { visiblePackages(it).isNotEmpty() }
+    reconcile(apps, installed, hideNew = true).takeIf { visiblePackages(it).isNotEmpty() }
 
 private fun String.splitPackages(): List<String> = split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()

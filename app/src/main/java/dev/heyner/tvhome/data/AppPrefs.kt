@@ -20,16 +20,16 @@ fun initialPrefs(installed: List<String>, defaults: List<String> = DEFAULT_ORDER
  * Ajusta las preferencias a las apps instaladas ahora:
  * - sin preferencias guardadas → [initialPrefs];
  * - app desinstalada → sale de `order` y de `hidden`;
- * - app nueva → al final de `order` y oculta.
+ * - app nueva → al final de `order` y visible, u oculta con [hideNew].
  */
-fun reconcile(prefs: AppPrefs?, installed: List<String>): AppPrefs {
+fun reconcile(prefs: AppPrefs?, installed: List<String>, hideNew: Boolean = false): AppPrefs {
     if (prefs == null) return initialPrefs(installed)
     val inst = installed.filter { it !in ALWAYS_EXCLUDED }.toSet()
     val kept = prefs.order.distinct().filter { it in inst }
     val added = installed.distinct().filter { it in inst && it !in kept }
     return AppPrefs(
         order = kept + added,
-        hidden = prefs.hidden.filter { it in inst }.toSet() + added,
+        hidden = prefs.hidden.filter { it in inst }.toSet() + if (hideNew) added else emptyList(),
     )
 }
 

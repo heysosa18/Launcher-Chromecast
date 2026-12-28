@@ -209,7 +209,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         override fun onReceive(context: Context, intent: Intent) {
             Log.i(TAG, "Cambio de paquetes: ${intent.action} ${intent.data}")
             // Una actualización emite REMOVED (replacing) y luego ADDED: no tratarla como
-            // desinstalación, o la app saldría de las preferencias y volvería oculta.
+            // desinstalación, o la app saldría de las preferencias y perdería su sitio.
             if (intent.action == Intent.ACTION_PACKAGE_REMOVED &&
                 intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
             ) {
